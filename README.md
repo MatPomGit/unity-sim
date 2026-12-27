@@ -1,4 +1,4 @@
-# Unity Studio 0.3.0
+# Unity Studio 1.0.0
 
 [![CI](https://github.com/MatPomGit/unity-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/MatPomGit/unity-studio/actions/workflows/ci.yml)
 [![Unity 6.7 LTS](https://img.shields.io/badge/Unity-6000.7.1f1-000000?logo=unity&logoColor=white)](https://unity.com/)

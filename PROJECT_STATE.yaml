@@ -11,8 +11,7 @@ evidence_status: pass
 device_validation_status: not_applicable
 pages_status: not_configured
 release_status: not_released
-source_version: 0.3.0
-next_action: complete_m3_3_visual_fixes_and_m4_3_acceptance
+source_version: 1.0.0
+next_action: publish_v1_0_0_github_release
 blockers:
-  - verify_third_party_rights_and_release_approval
   - d3d12_mono_typecache_crash_workaround_d3d11
