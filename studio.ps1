@@ -8,7 +8,8 @@ param(
     [string]$VfxPreset,
     [string]$MaterialPreset,
     [string]$ReferenceProject,
-    [ValidateRange(1,86400)][int]$EditorTimeoutSeconds = 1800
+    [ValidateRange(1,86400)][int]$EditorTimeoutSeconds = 1800,
+    [switch]$ForceD3D11
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -134,9 +135,10 @@ function Invoke-BoundedEditor([string]$arguments, [string]$log) {
         $report | ConvertTo-Json | Set-Content -LiteralPath ([IO.Path]::ChangeExtension($log, '.json')) -Encoding UTF8
     }
 }
+$graphicsArgs = if ($ForceD3D11) { ' -force-d3d11' } else { '' }
 function Invoke-EditorJob([string]$method, [string]$extra = '') {
     $log = Join-Path $output ($method + '-' + [Guid]::NewGuid().ToString('N') + '.log')
-    $arguments = "-batchmode -quit -projectPath `"$root`" -executeMethod $method -logFile `"$log`""
+    $arguments = "-batchmode -quit -projectPath `"$root`" -executeMethod $method -logFile `"$log`"$graphicsArgs"
     if ($extra) { $arguments += " $extra" }
     $exitCode = Invoke-BoundedEditor $arguments $log
     if ($exitCode -ne 0) { throw "Unity failed (exit $exitCode). See $log" }
@@ -225,7 +227,7 @@ if ($Action -in @('PrepareAll','Test','Open','RenderPreview','RenderFilm')) {
 if ($Action -eq 'EditTests') {
     $result = Join-Path $output ('editmode-' + [Guid]::NewGuid().ToString('N') + '.xml')
     $log = [IO.Path]::ChangeExtension($result, '.log')
-    $arguments = "-batchmode -projectPath `"$root`" -runTests -testPlatform EditMode -testResults `"$result`" -logFile `"$log`""
+    $arguments = "-batchmode -projectPath `"$root`" -runTests -testPlatform EditMode -testResults `"$result`" -logFile `"$log`"$graphicsArgs"
     $exitCode = Invoke-BoundedEditor $arguments $log
     if ($exitCode -ne 0 -or -not (Test-Path -LiteralPath $result -PathType Leaf)) { throw "Unity EditMode tests failed or no result: $log" }
     [xml]$report = Get-Content -LiteralPath $result -Raw
@@ -271,9 +273,9 @@ if ($Action -eq 'ConfigureProfiles') {
 }
 if ($Action -eq 'RenderPreview' -or $Action -eq 'RenderFilm') {
     $method = 'MatPom.Studio.Editor.StudioWorkspace.' + $Action
-    Start-Process -FilePath $UnityEditorPath -ArgumentList "-projectPath `"$root`" -executeMethod $method"
+    Start-Process -FilePath $UnityEditorPath -ArgumentList "-projectPath `"$root`" -executeMethod $method$graphicsArgs"
     return
 }
 if ($Action -eq 'Open') {
-    Start-Process -FilePath $UnityEditorPath -ArgumentList "-projectPath `"$root`" -executeMethod MatPom.Studio.Editor.StudioWorkspace.OpenWorkspace"
+    Start-Process -FilePath $UnityEditorPath -ArgumentList "-projectPath `"$root`" -executeMethod MatPom.Studio.Editor.StudioWorkspace.OpenWorkspace$graphicsArgs"
 }

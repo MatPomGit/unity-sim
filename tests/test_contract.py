@@ -22,8 +22,11 @@ class ContractTests(unittest.TestCase):
     def fixture(self, destination: Path) -> Path:
         shutil.copytree(
             ROOT, destination, dirs_exist_ok=True,
-            ignore=shutil.ignore_patterns(".git", ".venv", ".venv-ci",
-                                          "__pycache__", "build", "outputs"),
+            ignore=shutil.ignore_patterns(
+                ".git", ".venv", ".venv-ci", "__pycache__", "build", "outputs",
+                "Library", "Temp", "Logs", "UserSettings", "renders", "Build",
+                "Generated*", "Prepared*", "CharacterInbox*", "ModelInbox*", "LocalModels*",
+            ),
         )
         return destination
 
