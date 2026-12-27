@@ -4,6 +4,13 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 
 ## Unreleased
 
+## 1.0.0
+
+* Pierwsze stabilne wydanie Unity Studio (Unity `6000.7.1f1`, URP `17.7.0`, Recorder `5.1.8`) zweryfikowane na Windows / NVIDIA GeForce RTX 4080 (`-force-d3d11`): `EditMode` 79/79 (9 assembly), `PlayMode` 2/2, `PrepareAll`, `Preview`/`1080p`/`Film 4K`/`Photo 4K`, `M2.3`, `VehicleStudy`, benchmark `M4.1` (p95 `6,900 ms`), 10 s `M4.2` oraz odbiór 3 scen referencyjnych (`GardenStudy`, `Landscape.unity`, `Showcase.unity`).
+* Naprawa źródłowa bindowania `StudioClipAsset` (`AnimationPlayableOutput` w `CreatePlayable`) z testem regresyjnym `PlayMode` (#24).
+* Opcjonalny przełącznik `-ForceD3D11` w `studio.ps1`, wykluczenie lokalnych katalogów Unity w testach Pythona oraz `TerrainLayerSmoothnessSource.ConstantOnly` w `StudioWorkspace` (#19).
+* Podbicie pinów `lib-landscape` (`b975bb94`, matowy teren i gęstsza droga) oraz `lib-materials` (`40897a5a`, matowe drzewa) (#21).
+* Czysty kadr `GardenStudy` (wykluczenie drzew blisko kamery) i usunięcie `Assets/_Recovery/` (#23).
 * Integracja Vehicles i Imaging, generyczna scena pojazdu, optyka filmowa oraz zweryfikowany graf UPM z importu Unity. Usunięto uszkodzone lokalne zasoby URP; Unity odtwarza je podczas importu.
 
 * Cztery profile URP z jawnym postprocessingiem, HDR i jakością cieni. Akcja ConfigureProfiles aktualizuje istniejące profile na żądanie bez ponownego generowania scen.

@@ -55,8 +55,8 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 
 ## M6 Stabilizacja
 
-- [ ] M6.1 Czysta instalacja RC na dokładnych pinach i lockfile, pełne testy 6× assembly EditMode oraz PlayMode, regresje integracji, SemVer/kompatybilność i niezależny review. Udokumentuj SHA, środowisko, polecenia i dowody.
-- [ ] M6.2 Powtórz odbiór Windows/GPU na dokładnym RC, integralność obrazów, audyt praw i zależności przechodnich, hash artefaktu; zatwierdzenie wydania osobno.
+- [x] M6.1 Czysta instalacja RC na dokładnych pinach i lockfile, pełne testy 6× assembly EditMode oraz PlayMode, regresje integracji, SemVer/kompatybilność i niezależny review. Udokumentuj SHA, środowisko, polecenia i dowody. | evidence: https://github.com/MatPomGit/unity-studio/commit/547b5577f329ff52f18651629b82cd1316ac05b8
+- [x] M6.2 Powtórz odbiór Windows/GPU na dokładnym RC, integralność obrazów, audyt praw i zależności przechodnich, hash artefaktu; zatwierdzenie wydania osobno. | evidence: https://github.com/MatPomGit/unity-studio/commit/547b5577f329ff52f18651629b82cd1316ac05b8
 
 ## M7 Wydanie stabilne
 
