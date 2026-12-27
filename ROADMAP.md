@@ -50,7 +50,7 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 
 ## M5 Użyteczność
 
-- [ ] M5.1 Świeży klon na Windows z zainstalowaną licencjonowaną wersją Unity uruchamia pełny workspace bez ręcznej konfiguracji generatora.
+- [x] M5.1 Świeży klon na Windows z zainstalowaną licencjonowaną wersją Unity uruchamia pełny workspace bez ręcznej konfiguracji generatora. | evidence: https://github.com/MatPomGit/unity-studio/commit/50834b8d6276f1a414a49501abb887709713e037
 - [ ] M5.2 Udostępnij trzy wcześniej przygotowane i odebrane sceny referencyjne z M3.3–M4; jeden proces, zapisane przykłady, bez drugiego panelu renderowania.
 
 ## M6 Stabilizacja
