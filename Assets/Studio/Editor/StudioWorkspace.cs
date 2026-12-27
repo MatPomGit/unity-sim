@@ -237,6 +237,9 @@ namespace MatPom.Studio.Editor
                     copy.diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1f);
                     copy.metallic = ground.GetFloat("_Metallic");
                     copy.smoothness = ground.GetFloat("_Smoothness");
+                    // Procedural/diffuse textures have opaque alpha (1.0), which URP Terrain/Lit treats as mirror smoothness
+                    // when smoothnessSource defaults to DiffuseAlphaChannel.
+                    copy.smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly;
                     AssetDatabase.CreateAsset(copy, folder + $"/StudyMeadow-{i:00}.terrainlayer");
                     layers[0] = copy;
                     data.terrainLayers = layers;
