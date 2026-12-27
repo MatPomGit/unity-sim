@@ -16,4 +16,3 @@ next_action: complete_m3_3_visual_fixes_and_m4_3_acceptance
 blockers:
   - verify_third_party_rights_and_release_approval
   - d3d12_mono_typecache_crash_workaround_d3d11
-  - studio_clip_asset_director_binding_without_controller

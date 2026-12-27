@@ -39,5 +39,56 @@ namespace UnityStudio.Tests.PlayMode
                 Object.Destroy(owner);
             }
         }
+
+        [UnityTest]
+        public IEnumerator PlayableDirectorMovesBoundTransformWithStudioClipAsset()
+        {
+            var rig = new GameObject("Studio rig test");
+            var child = new GameObject("ChildTarget");
+            child.transform.SetParent(rig.transform, false);
+            var directorObj = new GameObject("Studio director test");
+            var clip = new AnimationClip { frameRate = 24f };
+            clip.SetCurve("ChildTarget", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, 1f, 10f));
+            var asset = ScriptableObject.CreateInstance<MatPom.Studio.StudioClipAsset>();
+            asset.clip = clip;
+            try
+            {
+                var animator = rig.AddComponent<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var director = directorObj.AddComponent<PlayableDirector>();
+                director.playOnAwake = false;
+                director.extrapolationMode = DirectorWrapMode.Hold;
+                director.timeUpdateMode = DirectorUpdateMode.Manual;
+                director.playableAsset = asset;
+                director.SetGenericBinding(asset, animator);
+                director.RebuildGraph();
+
+                director.time = 0d;
+                director.Evaluate();
+                yield return null;
+                float x0 = child.transform.localPosition.x;
+
+                director.time = 0.5d;
+                director.Evaluate();
+                yield return null;
+                float xMid = child.transform.localPosition.x;
+
+                director.time = 1.0d;
+                director.Evaluate();
+                yield return null;
+                float xEnd = child.transform.localPosition.x;
+
+                Assert.AreEqual(0f, x0, 1e-3f, "t=0");
+                Assert.AreEqual(5f, xMid, 1e-2f, "t=0.5");
+                Assert.AreEqual(10f, xEnd, 1e-2f, "t=1.0");
+            }
+            finally
+            {
+                Object.Destroy(asset);
+                Object.Destroy(clip);
+                Object.Destroy(directorObj);
+                Object.Destroy(rig);
+            }
+        }
     }
 }
