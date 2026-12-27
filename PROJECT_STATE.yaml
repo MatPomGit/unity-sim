@@ -10,8 +10,8 @@ lifecycle: scaffold
 evidence_status: pass
 device_validation_status: not_applicable
 pages_status: not_configured
-release_status: not_released
+release_status: released
 source_version: 1.0.0
-next_action: publish_v1_0_0_github_release
+next_action: collect_m7_2_external_recipient_smoke_test
 blockers:
   - d3d12_mono_typecache_crash_workaround_d3d11
