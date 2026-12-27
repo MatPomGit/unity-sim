@@ -18,8 +18,11 @@ class PagesPolicyTests(unittest.TestCase):
     def fixture(self, dest: Path) -> Path:
         shutil.copytree(
             ROOT, dest, dirs_exist_ok=True,
-            ignore=shutil.ignore_patterns(".git", ".venv", ".venv-ci",
-                                          "__pycache__", "build", "outputs"),
+            ignore=shutil.ignore_patterns(
+                ".git", ".venv", ".venv-ci", "__pycache__", "build", "outputs",
+                "Library", "Temp", "Logs", "UserSettings", "renders", "Build",
+                "Generated*", "Prepared*", "CharacterInbox*", "ModelInbox*", "LocalModels*",
+            ),
         )
         return dest
 
