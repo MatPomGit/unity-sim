@@ -73,4 +73,4 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 
 Eksperymentuj z jakością oświetlenia, stabilnością czasową, wysoką rozdzielczością i materiałami tylko na mierzalnych porównaniach. Ray tracing, path tracing, akumulacja próbek, EXR lub inne dodatkowe formaty są opcjonalne wyłącznie po potwierdzeniu wsparcia przez bieżący URP i Recorder. Nie stanowią wymagania wydania 1.0. Sceny i efekty pozostają artystyczne, bez symulacji operacyjnej i automatycznych zachowań.
 
-Szacunkowo 10–16 dalszych spójnych PR do stabilnego odbioru, zależnie od rzeczywistych usterek na Windows/GPU; nie twórz mikro-PR tylko dla statystyki.
+Następne 3–5 spójnych iteracji po odbiorze monorepo, zależnie od wyników pomiarów i rzeczywistych potrzeb twórcy.

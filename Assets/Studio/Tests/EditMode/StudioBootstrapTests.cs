@@ -152,7 +152,7 @@ namespace UnityStudio.Tests.EditMode
         static StudioWorkspace.Workspace CreateWorkspace(string path)
         {
             Directory.CreateDirectory(path);
-            foreach (string name in new[] { "workspace.json", "GardenStudy.unity", "PreviewQueue.asset", "FilmQueue.asset" })
+            foreach (string name in new[] { "workspace.json", "GardenStudy.unity", "PreviewQueue.asset", "ReviewQueue.asset", "FilmQueue.asset" })
             {
                 string file = Path.Combine(path, name);
                 File.WriteAllText(file, name);
@@ -162,6 +162,7 @@ namespace UnityStudio.Tests.EditMode
                 packageFingerprint = "fixture",
                 scene = Path.Combine(path, "GardenStudy.unity"),
                 previewQueue = Path.Combine(path, "PreviewQueue.asset"),
+                reviewQueue = Path.Combine(path, "ReviewQueue.asset"),
                 filmQueue = Path.Combine(path, "FilmQueue.asset")
             };
         }
@@ -182,6 +183,7 @@ namespace UnityStudio.Tests.EditMode
         [TestCase("workspace.json")]
         [TestCase("GardenStudy.unity")]
         [TestCase("PreviewQueue.asset")]
+        [TestCase("ReviewQueue.asset")]
         [TestCase("FilmQueue.asset")]
         public void ChangedBytesWithOriginalTimestampAreRejected(string name)
         {

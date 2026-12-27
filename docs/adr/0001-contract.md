@@ -18,4 +18,4 @@ Kopiowanie źródeł do każdego odbiorcy upraszcza start, ale prowadzi do rozbi
 
 ## Konsekwencje i odbiór
 
-Potrzebne są testy zgodności kontraktów, kontrola wersji zależności i zgodność z [ARCHITECTURE.md](../../ARCHITECTURE.md). `proposed` nie oznacza, że zależności produkcyjne zostały już skonfigurowane. Właściciel zaakceptował konsolidację 27.12.2026. Archiwizacja starych repozytoriów dopiero po potwierdzeniu importu i odbioru. Rollback: powrót do wydania v1.0.0; nie usuwać źródeł, tagów ani historii.
+Potrzebne są testy zgodności kontraktów, kontrola wersji zależności i zgodność z [ARCHITECTURE.md](../../ARCHITECTURE.md). Sama akceptacja decyzji nie dowodzi udanego importu Unity. Właściciel zaakceptował konsolidację 27.12.2026. Archiwizacja starych repozytoriów dopiero po potwierdzeniu importu i odbioru. Rollback: powrót do wydania v1.0.0; nie usuwać źródeł, tagów ani historii.
