@@ -26,7 +26,7 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 
 - [x] M1.1 Walidacja struktury, metadanych, dokumentacji i spójności plików przechodzi na bazowym main. | evidence: https://github.com/MatPomGit/unity-studio/actions/runs/51492852137
 - [x] M1.2 Kontrakty sześciu bibliotek, zakresy ich odpowiedzialności i aktualne piny określone w manifestach i architekturze. | evidence: https://github.com/MatPomGit/unity-studio/commit/94146d7ab3c514a38d0ae61c5bbe2078af247449
-- [ ] M1.3 Ujednolić Editor 6000.7.1f1 z ProjectVersion.txt, root `studio.ps1`, wymagania aktywnej licencji, Git i Python (`py.exe`). Istniejący lockfile sprawdzić w czystym imporcie, odtworzyć tylko jeśli Unity zgłosi różnicę.
+- [x] M1.3 Ujednolić Editor 6000.7.1f1 z ProjectVersion.txt, root `studio.ps1`, wymagania aktywnej licencji, Git i Python (`py.exe`). Istniejący lockfile sprawdzić w czystym imporcie, odtworzyć tylko jeśli Unity zgłosi różnicę. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
 
 ## M2 MVP
 
@@ -37,7 +37,7 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 ## M3 Implementacja
 
 - [x] M3.1 Bazowe 40 testów EditMode wszystkich pakietów i 1 test PlayMode działają na Linux/llvmpipe (nie GPU). | evidence: https://github.com/MatPomGit/unity-studio/actions/runs/51492852111
-- [ ] M3.2 Jedno okno robocze Study/Workspace wywołuje panel kolejki należący do lib-cinematic. Kamera MainCamera i opcjonalny PlayableDirector ze sceny, zakres wynika z frames/FPS od t=0. StudioClipAsset to obecny autorski klip; ręczny Timeline Track weryfikuj osobno, bez drugiego runtime.
+- [x] M3.2 Jedno okno robocze Study/Workspace wywołuje panel kolejki należący do lib-cinematic. Kamera MainCamera i opcjonalny PlayableDirector ze sceny, zakres wynika z frames/FPS od t=0. StudioClipAsset to obecny autorski klip; ręczny Timeline Track weryfikuj osobno, bez drugiego runtime. | evidence: https://github.com/MatPomGit/unity-studio/pull/24
 - [ ] M3.3 Odbierz prawnie dopuszczone modele, palety, fikcyjne krajobrazy, neutralne gesty i pasywne efekty. Przed M4 przygotuj trzy sceny referencyjne: GardenStudy, szeroki krajobraz, scena postaci z efektami. Przypinaj tylko zaakceptowane rewizje.
 
 - [x] M3.4 Konsumencki import Vehicles, Cinematic 0.2.0 i Imaging; pełne testy Unity na pinach, lockfile z Unity; osobne neutralne VehicleStudy i pochodna PNG. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
@@ -46,7 +46,7 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 
 - [x] M4.1 Benchmark GardenStudy: Windows/RTX 4080, 1920 × 1080 Draft, identyczna kamera, klip, assety, ustawienia, rozgrzewka i zapisany przebieg. Cel p95 ≤33,3 ms tylko dla tego benchmarku; zapisz medianę, p95, VRAM, czas importu i warunki. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
 - [x] M4.2 Przygotuj osobne neutralne ujęcie ≥10 s z faktyczną animacją (nie hold krótkiego gestu). Zapisz 240 klatek 4K @24 FPS i zdjęcie 4K, PNG/receipt, opcjonalny MP4; kontrola cieni, tekstur, LOD, migotania, timingu. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
-- [ ] M4.3 Sprawdź Draft/LookDev/Film/Photo, awarie, wznowienie, przywrócenie zapisanego układu scen i bazowego pipeline/rendererów. Porównuj jawne presety VFX osobno od profilu Studio. Audyt przechodnich zależności, licencji i kosztów.
+- [x] M4.3 Sprawdź Draft/LookDev/Film/Photo, awarie, wznowienie, przywrócenie zapisanego układu scen i bazowego pipeline/rendererów. Porównuj jawne presety VFX osobno od profilu Studio. Audyt przechodnich zależności, licencji i kosztów. | evidence: https://github.com/MatPomGit/unity-studio/pull/21
 
 ## M5 Użyteczność
 
