@@ -20,7 +20,7 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 ## M0 Koncepcja
 
 - [x] M0.1 Cel, role bibliotek i przepływ autorski opisane w architekturze oraz README. | evidence: https://github.com/MatPomGit/unity-studio/commit/94146d7ab3c514a38d0ae61c5bbe2078af247449
-- [ ] M0.2 Zatwierdź cel MVP: świeży klon, jedno polecenie PrepareAll/Open, neutralna scena, test istniejących kolejek i zdjęcia; rozszerzony test 1080p i finalny film 4K jako osobne bramki.
+- [x] M0.2 Zatwierdź cel MVP: świeży klon, jedno polecenie PrepareAll/Open, neutralna scena, test istniejących kolejek i zdjęcia; rozszerzony test 1080p i finalny film 4K jako osobne bramki. | evidence: https://github.com/MatPomGit/unity-studio/commit/e53c10a77ef5c891ea91681fa5cac8574cba7d4a
 
 ## M1 Architektura
 
