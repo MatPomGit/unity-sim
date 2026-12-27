@@ -45,11 +45,11 @@
       "hash": "b975bb941d7fa0e6ed5042fae6cc6930812e39d2"
     },
     "com.matpom.materials": {
-      "version": "https://github.com/MatPomGit/lib-materials.git?path=/Packages/com.matpom.materials#70fc7c98310452209d88d20b453afbeefce023d6",
+      "version": "https://github.com/MatPomGit/lib-materials.git?path=/Packages/com.matpom.materials#40897a5ae640728fdf7e65de3ff21974d5ad9d4e",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "70fc7c98310452209d88d20b453afbeefce023d6"
+      "hash": "40897a5ae640728fdf7e65de3ff21974d5ad9d4e"
     },
     "com.matpom.vehicles": {
       "version": "https://github.com/MatPomGit/lib-vehicles.git?path=/Packages/com.matpom.vehicles#f01f48f085c25d7cdcd3d038a12a069a6e9e0065",
