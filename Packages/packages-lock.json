@@ -35,21 +35,21 @@
       "hash": "88b24c9e04deb21ddf1fe06a5edc5e9eadad4c9c"
     },
     "com.matpom.landscape": {
-      "version": "https://github.com/MatPomGit/lib-landscape.git?path=/Packages/com.matpom.landscape#97ab9189b7e930278f175f615db962558027e96b",
+      "version": "https://github.com/MatPomGit/lib-landscape.git?path=/Packages/com.matpom.landscape#b975bb941d7fa0e6ed5042fae6cc6930812e39d2",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.modules.terrain": "1.0.0",
         "com.unity.modules.terrainphysics": "1.0.0"
       },
-      "hash": "97ab9189b7e930278f175f615db962558027e96b"
+      "hash": "b975bb941d7fa0e6ed5042fae6cc6930812e39d2"
     },
     "com.matpom.materials": {
-      "version": "https://github.com/MatPomGit/lib-materials.git?path=/Packages/com.matpom.materials#9a6f19da28ab4caa4af5373b56a7a0dfc5b3b8db",
+      "version": "https://github.com/MatPomGit/lib-materials.git?path=/Packages/com.matpom.materials#70fc7c98310452209d88d20b453afbeefce023d6",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "9a6f19da28ab4caa4af5373b56a7a0dfc5b3b8db"
+      "hash": "70fc7c98310452209d88d20b453afbeefce023d6"
     },
     "com.matpom.vehicles": {
       "version": "https://github.com/MatPomGit/lib-vehicles.git?path=/Packages/com.matpom.vehicles#f01f48f085c25d7cdcd3d038a12a069a6e9e0065",
