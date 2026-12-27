@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c273f1a9e7342bca44f000000000005, type: 3}
+  m_Name: Profiles
+  m_EditorClassIdentifier: MatPom.Cinematic.Editor::MatPom.Cinematic.Editor.CinematicProfiles
+  draft: {fileID: 11400000, guid: 852e2e555a6b2ad4892e88acb3f25002, type: 2}
+  lookDev: {fileID: 11400000, guid: a6e1007f120f5b2468b1ebc5e22a433b, type: 2}
+  film: {fileID: 11400000, guid: 61e1e2b356c7733479d825c0529767c2, type: 2}
+  photo: {fileID: 11400000, guid: 84fb50478a96c2f4cb6d4ad6794760a9, type: 2}

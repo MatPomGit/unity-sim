@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 13966, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: MaterialStudy
+  m_EditorClassIdentifier: UnityEditor.dll::UnityEditor.SceneTemplate.SceneTemplateAsset
+  templateScene: {fileID: 102900000, guid: da6dba9cb94921b4c8dc009d620deadc, type: 3}
+  templateName: 
+  description: 
+  preview: {fileID: 0}
+  dependencies:
+  - dependency: {fileID: 2800000, guid: 177b2538515c71b4a86aa1cad939807a, type: 2}
+    instantiationMode: 1
+  - dependency: {fileID: 2100000, guid: 8288e7b405a4ba8449a019dc26edfa4c, type: 2}
+    instantiationMode: 0
+  - dependency: {fileID: 7400000, guid: 8e2cae6ea34ce084ea33824f7075c5cd, type: 2}
+    instantiationMode: 0
+  - dependency: {fileID: 2100000, guid: a7be7ff0267671e4783a1925801479ae, type: 2}
+    instantiationMode: 0
+  - dependency: {fileID: 2100000, guid: 403779cd1df6d1142a279f3cbef7dc73, type: 2}
+    instantiationMode: 0
+  - dependency: {fileID: 2100000, guid: e5c90ffd94f1d3447baa9269f13df4b7, type: 2}
+    instantiationMode: 0
+  - dependency: {fileID: 11400000, guid: 6e50ec5de0e86474e92a56b68c3eb146, type: 2}
+    instantiationMode: 1
+  - dependency: {fileID: 11400000, guid: 2e674abcac959f24e9d3be7f15743be4, type: 2}
+    instantiationMode: 0
+  templatePipeline: {fileID: 0}
+  badge: {fileID: 0}
+  addToDefaults: 0
