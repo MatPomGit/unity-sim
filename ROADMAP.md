@@ -60,7 +60,7 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 
 ## M7 Wydanie stabilne
 
-- [ ] M7.1 Po osobnej zgodzie autoryzowane 1.0.0 jest faktycznie dostępne z identyfikowalnym artefaktem, instrukcją instalacji i sumami.
+- [x] M7.1 Po osobnej zgodzie autoryzowane 1.0.0 jest faktycznie dostępne z identyfikowalnym artefaktem, instrukcją instalacji i sumami. | evidence: https://github.com/MatPomGit/unity-studio/commit/064a757c2310e961e61e8700d0ea8185ece52b18
 - [ ] M7.2 Odbiorca otwiera świeży klon, przygotowuje neutralną scenę, nagrywa film i zdjęcie bez ręcznej konfiguracji generatora.
 
 ## Roadmapy bibliotek

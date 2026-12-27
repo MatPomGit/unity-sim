@@ -146,7 +146,8 @@ class ContractTests(unittest.TestCase):
         state.write_text(state.read_text(encoding="utf-8")
                          .replace("unity-studio", "app-example")
 
-                         .replace("release_status: not_released", "release_status: ready"),
+                         .replace("release_status: not_released", "release_status: ready")
+                         .replace("release_status: released", "release_status: ready"),
                          encoding="utf-8")
         (root / "LICENSE").write_text(
             "MIT License\n\nCopyright 2026 Mateusz Pomianek\n\n"
