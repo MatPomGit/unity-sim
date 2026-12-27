@@ -332,6 +332,20 @@ namespace MatPom.Studio.Editor
                     Mathf.Max(camera.transform.position.y, Ground(tile, camera.transform.position.x, camera.transform.position.z) + 2.2f),
                     camera.transform.position.z);
                 camera.transform.LookAt(center + Vector3.up * 1.2f);
+                // Keep random decorative vegetation from blocking the foreground camera frame.
+                var vegGroup = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+                    .FirstOrDefault(t => t.name == "Decorative Vegetation");
+                if (vegGroup)
+                {
+                    Vector3 camPos = camera.transform.position;
+                    foreach (Transform tree in vegGroup)
+                    {
+                        float distCam = Vector2.Distance(new Vector2(tree.position.x, tree.position.z), new Vector2(camPos.x, camPos.z));
+                        float distCenter = Vector2.Distance(new Vector2(tree.position.x, tree.position.z), new Vector2(center.x, center.z));
+                        if (distCam < 6f || distCenter < 4.5f)
+                            tree.gameObject.SetActive(false);
+                    }
+                }
                 camera.fieldOfView = 42f;
                 camera.nearClipPlane = 0.1f;
                 camera.allowHDR = true;
