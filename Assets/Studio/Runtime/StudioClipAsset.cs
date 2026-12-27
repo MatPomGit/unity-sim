@@ -14,6 +14,16 @@ namespace MatPom.Studio
         {
             get { yield return AnimationPlayableBinding.Create("Authored animation", this); }
         }
-        public override Playable CreatePlayable(PlayableGraph graph, GameObject owner) => AnimationClipPlayable.Create(graph, clip);
+        public override Playable CreatePlayable(PlayableGraph graph, GameObject owner)
+        {
+            var playable = AnimationClipPlayable.Create(graph, clip);
+            var director = owner ? owner.GetComponent<PlayableDirector>() : null;
+            if (director && director.GetGenericBinding(this) is Animator animator && animator)
+            {
+                var output = AnimationPlayableOutput.Create(graph, "Authored animation", animator);
+                output.SetSourcePlayable(playable);
+            }
+            return playable;
+        }
     }
 }
