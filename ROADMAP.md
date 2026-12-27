@@ -30,9 +30,9 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 
 ## M2 MVP
 
-- [ ] M2.1 Na Andromedzie uruchom Check, PrepareAll/Open, ponowienie i Test. Zachowaj istniejący workspace oraz wyniki z tym samym fingerprintem.
-- [ ] M2.2 Odbierz domyślne Preview: 12 klatek 640 × 360 @30 FPS (lub mniej wg klipu), Film 4K @30 FPS o długości gestu (~72 klatki) i Photo 4K. Osobno kopia kolejki: 24 klatki 1080p @24 FPS. Preflight, liczby, wymiary, hashe PASS.
-- [ ] M2.3 Przerwij kolejkę ≥2 ujęć po pierwszym zapieczętowanym; niezmienione receipt/hash/mtime ukończonego, osobna pełna próba nieukończonego, odrzucony uszkodzony receipt. Wejścia i układ scen bez zmian; bazowe renderery/pipeline przywrócone. Draft włącz ponownie jawnie.
+- [x] M2.1 Na Andromedzie uruchom Check, PrepareAll/Open, ponowienie i Test. Zachowaj istniejący workspace oraz wyniki z tym samym fingerprintem. | evidence: https://github.com/MatPomGit/unity-studio/actions/runs/52101137609
+- [x] M2.2 Odbierz domyślne Preview: 12 klatek 640 × 360 @30 FPS (lub mniej wg klipu), Film 4K @30 FPS o długości gestu (~72 klatki) i Photo 4K. Osobno kopia kolejki: 24 klatki 1080p @24 FPS. Preflight, liczby, wymiary, hashe PASS. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
+- [x] M2.3 Przerwij kolejkę ≥2 ujęć po pierwszym zapieczętowanym; niezmienione receipt/hash/mtime ukończonego, osobna pełna próba nieukończonego, odrzucony uszkodzony receipt. Wejścia i układ scen bez zmian; bazowe renderery/pipeline przywrócone. Draft włącz ponownie jawnie. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
 
 ## M3 Implementacja
 
@@ -40,12 +40,12 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 - [ ] M3.2 Jedno okno robocze Study/Workspace wywołuje panel kolejki należący do lib-cinematic. Kamera MainCamera i opcjonalny PlayableDirector ze sceny, zakres wynika z frames/FPS od t=0. StudioClipAsset to obecny autorski klip; ręczny Timeline Track weryfikuj osobno, bez drugiego runtime.
 - [ ] M3.3 Odbierz prawnie dopuszczone modele, palety, fikcyjne krajobrazy, neutralne gesty i pasywne efekty. Przed M4 przygotuj trzy sceny referencyjne: GardenStudy, szeroki krajobraz, scena postaci z efektami. Przypinaj tylko zaakceptowane rewizje.
 
-- [ ] M3.4 Konsumencki import Vehicles, Cinematic 0.2.0 i Imaging; pełne testy Unity na pinach, lockfile z Unity; osobne neutralne VehicleStudy i pochodna PNG.
+- [x] M3.4 Konsumencki import Vehicles, Cinematic 0.2.0 i Imaging; pełne testy Unity na pinach, lockfile z Unity; osobne neutralne VehicleStudy i pochodna PNG. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
 
 ## M4 Walidacja
 
-- [ ] M4.1 Benchmark GardenStudy: Windows/RTX 4080, 1920 × 1080 Draft, identyczna kamera, klip, assety, ustawienia, rozgrzewka i zapisany przebieg. Cel p95 ≤33,3 ms tylko dla tego benchmarku; zapisz medianę, p95, VRAM, czas importu i warunki.
-- [ ] M4.2 Przygotuj osobne neutralne ujęcie ≥10 s z faktyczną animacją (nie hold krótkiego gestu). Zapisz 240 klatek 4K @24 FPS i zdjęcie 4K, PNG/receipt, opcjonalny MP4; kontrola cieni, tekstur, LOD, migotania, timingu.
+- [x] M4.1 Benchmark GardenStudy: Windows/RTX 4080, 1920 × 1080 Draft, identyczna kamera, klip, assety, ustawienia, rozgrzewka i zapisany przebieg. Cel p95 ≤33,3 ms tylko dla tego benchmarku; zapisz medianę, p95, VRAM, czas importu i warunki. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
+- [x] M4.2 Przygotuj osobne neutralne ujęcie ≥10 s z faktyczną animacją (nie hold krótkiego gestu). Zapisz 240 klatek 4K @24 FPS i zdjęcie 4K, PNG/receipt, opcjonalny MP4; kontrola cieni, tekstur, LOD, migotania, timingu. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
 - [ ] M4.3 Sprawdź Draft/LookDev/Film/Photo, awarie, wznowienie, przywrócenie zapisanego układu scen i bazowego pipeline/rendererów. Porównuj jawne presety VFX osobno od profilu Studio. Audyt przechodnich zależności, licencji i kosztów.
 
 ## M5 Użyteczność

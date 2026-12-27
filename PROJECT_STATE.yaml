@@ -4,16 +4,16 @@ repository_type: app
 component_id: unity-studio
 programme: null
 owner: Mateusz Pomianek
-updated: 2026-12-24
+updated: 2026-12-27
 lifecycle: scaffold
-# Odbiór wydania Windows/GPU; bazowe testy konsumenckie Linux PASS opisane w docs/testing.md.
-evidence_status: not_run
+# Odbiór wydania Windows/GPU (M2.1-M2.3, M3.4, M4.1-M4.2) wykonany lokalnie 2026-12-27 na RTX 4080 (-force-d3d11); patrz ROADMAP.md i PR #19.
+evidence_status: pass
 device_validation_status: not_applicable
 pages_status: not_configured
 release_status: not_released
 source_version: 0.3.0
-next_action: prepare_integrated_workspace_and_verify_unity_capture
+next_action: complete_m3_3_visual_fixes_and_m4_3_acceptance
 blockers:
-  - unity_editor_and_gpu_not_verified
-  - windows_clean_import_lock_verification
   - verify_third_party_rights_and_release_approval
+  - d3d12_mono_typecache_crash_workaround_d3d11
+  - studio_clip_asset_director_binding_without_controller
