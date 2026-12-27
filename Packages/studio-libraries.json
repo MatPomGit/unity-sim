@@ -3,35 +3,59 @@
   "libraries": {
     "com.matpom.assets": {
       "repository": "lib-assets",
-      "required": true
+      "required": true,
+      "source": "embedded",
+      "origin_commit": "4cab93ee2dfab9cf1e88a395de0d956f2dff4625",
+      "origin_tree": "e613d1906b5245b7bc7bb7b4385a4e65efda5269"
     },
     "com.matpom.landscape": {
       "repository": "lib-landscape",
-      "required": true
+      "required": true,
+      "source": "embedded",
+      "origin_commit": "b975bb941d7fa0e6ed5042fae6cc6930812e39d2",
+      "origin_tree": "8122c9cc4b1aa61af670f046373244a5f2345b1b"
     },
     "com.matpom.materials": {
       "repository": "lib-materials",
-      "required": true
+      "required": true,
+      "source": "embedded",
+      "origin_commit": "40897a5ae640728fdf7e65de3ff21974d5ad9d4e",
+      "origin_tree": "48a1f99a963fe35e6895feedc28eaa1c5a0eed79"
     },
     "com.matpom.vfx": {
       "repository": "lib-vfx",
-      "required": true
+      "required": true,
+      "source": "embedded",
+      "origin_commit": "8ebb1040f3017d76a939fcd734bee1bb41ab9e43",
+      "origin_tree": "8b1e9a731f99e88a5aa43161ec250c6a2be65554"
     },
     "com.matpom.characters": {
       "repository": "lib-characters",
-      "required": true
+      "required": true,
+      "source": "embedded",
+      "origin_commit": "0358fad07d61aa9bbec6114eed905dc1e1b87837",
+      "origin_tree": "c3a806faddb1666376efaa20ba7771129de0b1cf"
     },
     "com.matpom.cinematic": {
       "repository": "lib-cinematic",
-      "required": true
+      "required": true,
+      "source": "embedded",
+      "origin_commit": "72fba88cb3e836c13282292506bda6e15dc27ef2",
+      "origin_tree": "ba1256bb942703f4cff0d77f18d60bd23b58c2f8"
     },
     "com.matpom.vehicles": {
       "repository": "lib-vehicles",
-      "required": true
+      "required": true,
+      "source": "embedded",
+      "origin_commit": "f01f48f085c25d7cdcd3d038a12a069a6e9e0065",
+      "origin_tree": "a36e9172cec36ee8fad43f70c1e1d8965dc477cf"
     },
     "com.matpom.imaging": {
       "repository": "lib-imaging",
-      "required": false
+      "required": true,
+      "source": "embedded",
+      "origin_commit": "88b24c9e04deb21ddf1fe06a5edc5e9eadad4c9c",
+      "origin_tree": "dc7443b6311c6eb85eff7a34dacfeeb9b6177adb"
     }
   }
 }

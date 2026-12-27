@@ -79,20 +79,67 @@ def validate(root, require_lock=False, manifest_only=False):
         return errors + ["manifest dependencies must be an object"], warnings
     if manifest.get("enableLockFile") is not True:
         errors.append("enableLockFile must be true")
+    # Embedded packages are implicit roots, not remote manifest dependencies.
+    embedded = {}
+    packages = root / "Packages"
+    for folder in sorted(packages.glob("com.matpom.*")):
+        name = folder.name
+        if not folder.is_dir() or folder.is_symlink():
+            errors.append(f"{name}: invalid embedded package directory")
+            continue
+        spec = libraries.get(name, {})
+        if spec.get("source") != "embedded":
+            errors.append(f"{name}: unregistered embedded Studio package")
+            continue
+        metadata = read(f"{name}/package.json")
+        version = metadata.get("version")
+        children = metadata.get("dependencies")
+        if (metadata.get("name") != name or not isinstance(version, str)
+                or not VERSION.fullmatch(version) or not isinstance(children, dict)
+                or any(not isinstance(value, str) or not VERSION.fullmatch(value)
+                       for value in children.values())):
+            errors.append(f"{name}: invalid embedded package manifest")
+            continue
+        if name in deps:
+            errors.append(f"{name}: embedded package must not have a remote manifest entry")
+        embedded[name] = metadata
+        for path in folder.rglob("*"):
+            if path.is_symlink():
+                errors.append(f"{path.relative_to(root)}: symlink is not allowed")
+            elif path.name.endswith(".meta"):
+                if not path.with_name(path.name[:-5]).exists():
+                    errors.append(f"{path.relative_to(root)}: orphan metadata")
+            elif not Path(str(path) + ".meta").is_file():
+                errors.append(f"{path.relative_to(root)}: missing metadata")
     custom = {k: v for k, v in deps.items() if k.startswith("com.matpom.")}
-    for name in sorted(required - custom.keys()):
+    active = set(embedded) | set(custom)
+    for name in sorted(required - active):
         errors.append(f"{name}: required Studio package missing")
+    for name, spec in libraries.items():
+        if spec.get("source") == "embedded":
+            if name not in embedded:
+                errors.append(f"{name}: embedded source missing")
+            if any(not isinstance(spec.get(key), str) or not re.fullmatch(r"[a-f0-9]{40}", spec[key])
+                   for key in ("origin_commit", "origin_tree")):
+                errors.append(f"{name}: missing migration provenance")
     testables = manifest.get("testables")
-    if not isinstance(testables, list) or not all(isinstance(x, str) for x in testables) or set(testables) != set(custom) or len(testables) != len(custom):
+    if not isinstance(testables, list) or not all(isinstance(x, str) for x in testables) or set(testables) != active or len(testables) != len(active):
         errors.append("testables must list every Studio package exactly once")
     for name, value in custom.items():
         match = PIN.fullmatch(value) if isinstance(value, str) else None
         if name not in libraries:
             errors.append(f"{name}: unregistered Studio package")
             continue
+        if libraries[name].get("source") == "embedded":
+            errors.append(f"{name}: embedded package cannot be replaced by a remote dependency")
+            continue
         repo = libraries[name]["repository"]
         if not match or match.group(1) != repo or match.group(2) != name:
             errors.append(f"{name}: invalid pinned Git dependency")
+    for name, metadata in embedded.items():
+        for child, version in metadata["dependencies"].items():
+            if child.startswith("com.matpom.") and (child not in embedded or embedded[child]["version"] != version):
+                errors.append(f"{name}: incompatible embedded dependency {child}")
     for name in ("com.unity.render-pipelines.universal", "com.unity.recorder"):
         value = deps.get(name)
         if not isinstance(value, str) or not VERSION.fullmatch(value):
@@ -113,6 +160,13 @@ def validate(root, require_lock=False, manifest_only=False):
             continue
         if name in custom and (entry.get("source") != "git" or not isinstance(value, str) or entry.get("hash") != value.rsplit("#", 1)[-1]):
             errors.append(f"{name}: Git lock hash/source mismatch")
+    for name, metadata in embedded.items():
+        entry = locked.get(name)
+        if (not isinstance(entry, dict) or entry.get("source") != "embedded"
+                or entry.get("version") != f"file:{name}" or entry.get("depth") != 0
+                or entry.get("dependencies") != metadata["dependencies"]
+                or "hash" in entry):
+            errors.append(f"{name}: embedded lock entry differs from package manifest")
     for name, entry in locked.items():
         if not isinstance(entry, dict) or not isinstance(entry.get("dependencies"), dict):
             errors.append(f"{name}: invalid lock entry")
@@ -133,7 +187,7 @@ def validate(root, require_lock=False, manifest_only=False):
             if type(depth) is int and type(child_depth) is int and child_depth > depth + 1:
                 errors.append(f"{name}: inconsistent depth for {child}")
     reachable = set()
-    pending = list(deps.keys() | implicit_linux_roots(locked, deps))
+    pending = list(deps.keys() | embedded.keys() | implicit_linux_roots(locked, deps))
     while pending:
         name = pending.pop()
         if name in reachable:

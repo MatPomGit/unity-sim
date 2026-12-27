@@ -63,20 +63,11 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 - [x] M7.1 Po osobnej zgodzie autoryzowane 1.0.0 jest faktycznie dostępne z identyfikowalnym artefaktem, instrukcją instalacji i sumami. | evidence: https://github.com/MatPomGit/unity-studio/commit/064a757c2310e961e61e8700d0ea8185ece52b18
 - [ ] M7.2 Odbiorca otwiera świeży klon, przygotowuje neutralną scenę, nagrywa film i zdjęcie bez ręcznej konfiguracji generatora.
 
-## Roadmapy bibliotek
-
-| Pakiet | Odpowiedzialność i priorytet |
-| --- | --- |
-| [lib-cinematic](https://github.com/MatPomGit/lib-cinematic/blob/main/ROADMAP.md) | P0: profile, optyka, Timeline, Recorder i receipt |
-| [lib-vehicles](https://github.com/MatPomGit/lib-vehicles/blob/main/ROADMAP.md) | P1: choreografia, klip i kamera |
-| [lib-imaging](https://github.com/MatPomGit/lib-imaging/blob/main/ROADMAP.md) | P2: postprodukcja, modele lokalne |
-| [lib-assets](https://github.com/MatPomGit/lib-assets/blob/main/ROADMAP.md) | P1: bezpieczne przygotowanie modeli i prefabów |
-| [lib-materials](https://github.com/MatPomGit/lib-materials/blob/main/ROADMAP.md) | P1: palety URP Lit, tekstury i kontrola praw |
-| [lib-landscape](https://github.com/MatPomGit/lib-landscape/blob/main/ROADMAP.md) | P2: fikcyjne krajobrazy, dekoracje i roślinność |
-| [lib-characters](https://github.com/MatPomGit/lib-characters/blob/main/ROADMAP.md) | P2: katalog, neutralne klipy i retargeting |
-| [lib-vfx](https://github.com/MatPomGit/lib-vfx/blob/main/ROADMAP.md) | P2: pasywne efekty artystyczne i jakość obrazu |
-
-P0 odblokowuje odbiór narzędzia; P1 dostarcza zasoby, P2 wzbogaca kompozycję. Bez nowych bibliotek przed wynikiem pomiarów. Każdy pakiet posiada własny zestaw kryteriów; Studio integruje, nie duplikuje.
+- [ ] M7.3 Osadzić wszystkie osiem pakietów (API, GUID, testy i licencje); potwierdzić świeży import, wszystkie assembly, lock oraz odbiór Windows. Dopiero wtedy zarchiwizować stare repozytoria.
+- [ ] M7.4 Szybki podgląd, pełny klip 1080p Review i master 4K; test renderu i wznowienia po zmianie źródła, bez nadpisywania poprzednich nagrań.
+- [ ] M7.5 Uprościć artystyczne receptury lokalnych scen i rejestr licencjonowanych zasobów; używać istniejących ScriptableObject, scen i Timeline. Nie dodawać nowego formatu, jeśli obecne dane wystarczają.
+- [ ] M7.6 Porównać jakość SSR, GTAO, GI, rozgrzewania klatek i roślinności w neutralnej scenie na RTX 4080. Przyjąć tylko konfiguracje ze stabilniejszym obrazem; pozostałe jako opcjonalne.
+- [ ] M7.7 Uprościć obsługę kolejki i montaż zweryfikowanych klipów; pomiary czasu, integralności i porównania obrazów. Bez dodatkowych usług ani zakupów.
 
 ## Kierunek po 1.0
 

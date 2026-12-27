@@ -25,9 +25,11 @@ namespace MatPom.Studio.Editor
             Button("Example prop", workspace.prop);
             Button("Example character", workspace.character);
             Button("Preview queue", workspace.previewQueue);
+            Button("Review queue (1080p)", workspace.reviewQueue);
             Button("Film / photo queue", workspace.filmQueue);
             if (GUILayout.Button("Verify workspace")) StudioWorkspace.VerifyWorkspace();
             if (GUILayout.Button("Render quick preview")) StudioWorkspace.RenderPreview();
+            if (GUILayout.Button("Render 1080p review")) StudioWorkspace.RenderReview();
             if (GUILayout.Button("Render 4K film / photo")) StudioWorkspace.RenderFilm();
         }
 

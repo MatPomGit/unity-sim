@@ -5,13 +5,13 @@ Mapa powiązań uzupełniająca [ARCHITECTURE.md](../../ARCHITECTURE.md) (bez du
 * **`StudioBootstrap` (`Editor`)** — przygotowanie i inicjalizacja sceny w edytorze.
 * **`StudioClipAsset` (`Runtime`)** — powiązanie klipu z `PlayableDirector`.
 
-## Zależności od bibliotek (`lib-*`)
+## Pakiety osadzone
 
-* Nagrania, optyka i profile: `lib-cinematic`
-* Choreografia neutralnych pojazdów: `lib-vehicles`
-* Opcjonalna postprodukcja gotowego obrazu: `lib-imaging`
-* Adaptacja modeli: `lib-assets`
-* Krajobrazy: `lib-landscape` (zweryfikuj pisownię w `Packages/manifest.json`)
-* Efekty wizualne: `lib-vfx`
-* Postacie: `lib-characters`
-* Materiały: `lib-materials`
+* Nagrania, optyka i profile: `com.matpom.cinematic`
+* Choreografia neutralnych pojazdów: `com.matpom.vehicles`
+* Opcjonalna postprodukcja gotowego obrazu: `com.matpom.imaging`
+* Adaptacja modeli: `com.matpom.assets`
+* Krajobrazy: `com.matpom.landscape`
+* Efekty wizualne: `com.matpom.vfx`
+* Postacie: `com.matpom.characters`
+* Materiały: `com.matpom.materials`

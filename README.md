@@ -1,4 +1,4 @@
-# Unity Studio 1.0.0
+# Unity Studio 1.1.0 (w przygotowaniu)
 
 [![CI](https://github.com/MatPomGit/unity-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/MatPomGit/unity-studio/actions/workflows/ci.yml)
 [![Unity 6.7 LTS](https://img.shields.io/badge/Unity-6000.7.1f1-000000?logo=unity&logoColor=white)](https://unity.com/)
@@ -12,7 +12,7 @@
 
 Szablon studia do przygotowywania animacji, zdjęć i filmów w **Unity 6.7 LTS** (`6000.7.1f1`). Projekt wykorzystuje URP, metry, liniową przestrzeń barw oraz prosty interfejs edytora. Nie jest grą ani systemem symulacji.
 
-> **Status:** bazowe 40/40 EditMode i 1/1 PlayMode na Unity 6000.7.1f1 w Linux/llvmpipe ([CI](https://github.com/MatPomGit/unity-studio/actions/runs/51492852111)). Fizyczny GPU i docelowy Windows, Recorder oraz jakość renderu nieodebrane.
+> **Status:** wydanie 1.0.0 odebrano na Windows/RTX 4080 i wydano. Wersja 1.1.0 jest kandydatem z osadzonymi pakietami; wymaga ponownego importu, CI i odbioru renderu.
 
 ## Szybki start (Windows)
 
@@ -28,7 +28,7 @@ powershell -NoProfile -File .\studio.ps1 -Action Open
 * `PrepareAll` — przygotowuje cały workspace bez otwierania okna edytora.
 * `NewWorkspace` — generuje osobny zestaw; `Initialize` — inicjalizuje wyłącznie bazę.
 * `Test` — przygotowuje workspace, zapisuje lokalny dowód pierwszego przygotowania i sprawdza jego zgodność przed i po ponowieniu, weryfikuje lockfile i uruchamia testy `EditMode`. GPU/Recorder odbieraj osobno.
-* `EditTests` — uruchamia testy NUnit `EditMode` Studio i przypiętych bibliotek i wymaga niepustego raportu XML.
+* `EditTests` — uruchamia testy NUnit `EditMode` Studio i osadzonych pakietów i wymaga niepustego raportu XML.
 * `-UnityEditorPath` — pozwala wskazać inną lokalizację tej samej wersji Editora.
 * Artefakty lokalne: nagrania w `renders/`, logi w `outputs/`.
 
@@ -37,7 +37,7 @@ Po pierwszym rzeczywistym imporcie zatwierdź przez `PR` plik lock (`Packages/pa
 ## Praca w studio
 
 * **Menu edytora:** `Tools > Studio` (przygotowanie zasobów i demonstracja), `Tools > Studio > Workspace` (wybór sceny, palety, efektów, obiektu i manekina), `Tools > Cinematic > Studio` (wybór kolejki, np. `Assets/Studio/Settings/DemoQueue.asset`, `PreviewQueue.asset` lub `FilmQueue.asset`).
-* **Kolejki:** `RenderPreview` uruchamia lekką kolejkę w interaktywnym Editorze (np. `PreviewQueue.asset`: 12 klatek `640×360`); `RenderFilm` jawnie uruchamia kolejkę 4K i zdjęcie (`FilmQueue.asset`). Samo otwarcie lub przygotowanie nie renderuje automatycznie.
+* **Kolejki:** `RenderPreview` uruchamia lekką kolejkę w interaktywnym Editorze (np. `PreviewQueue.asset`: 12 klatek `640×360`); `RenderReview` sprawdza cały klip w 1080p z profilem Film; `RenderFilm` jawnie uruchamia kolejkę 4K i zdjęcie (`FilmQueue.asset`). Samo otwarcie lub przygotowanie nie renderuje automatycznie.
 * **Scena i korekcja:** `MaterialStudy` zawiera zapisany 10-sekundowy klip kamery przypięty do `PlayableDirector` (bez autostartu przy rozgrzewaniu), a `MaterialStudy.scenetemplate` służy do powielania. Wspólna korekcja obrazu: ACES i delikatny bloom.
 * **Kodowanie MP4:** po nagraniu zainstaluj lokalnie FFmpeg (`libx264`) i uruchom:
 
@@ -60,19 +60,19 @@ Szczegółowa procedura operacyjna: [docs/runbook.md](docs/runbook.md).
 
 Wszystkie profile mają zasoby postprocessingu i HDR grading (ACES w scenie). Film/Photo renderują natywnie. Draft ogranicza koszt przez skalę, prostsze cienie i brak kopii głębi/koloru. Zastosuj ustawienia do istniejących profili poleceniem `studio.ps1 -Action ConfigureProfiles` przy zamkniętym Unity lub menu `Tools > Studio > Apply Recommended Profiles`. Operacja zmienia tylko wskazane właściwości czterech profili Studio; zwykłe Initialize zachowuje własne ustawienia. [Szczegóły](docs/runbook.md).
 
-## Integracja bibliotek `lib-*`
+## Moduły osadzone w projekcie
 
-Nagrywanie i narzędzia scen należą do przypiętej biblioteki [lib-cinematic](https://github.com/MatPomGit/lib-cinematic) (stała częstotliwość przechwytywania przez Unity Recorder, bez kopiowania kodu do kolejnych scen).
+Wszystkie osiem pakietów UPM znajduje się w `Packages/com.matpom.*/`. Jeden klon zawiera kod, metadane, licencje i testy. Nagrywanie obsługuje [cinematic](Packages/com.matpom.cinematic); pozostałe moduły zachowują własne API.
 
 | Biblioteka | Akcja `studio.ps1` / menu | Katalogi lokalne (niecommitowane) | Uwagi |
 | --- | --- | --- | --- |
-| [lib-assets](https://github.com/MatPomGit/lib-assets) | `PrepareModels` | `Assets/ModelInbox/`, `Assets/PreparedModels/` | [Standard modeli 3D](https://github.com/MatPomGit/lib-assets/blob/4cab93ee2dfab9cf1e88a395de0d956f2dff4625/docs/models.md) |
-| [lib-landscape](https://github.com/MatPomGit/lib-landscape) | `GenerateLandscape` / `Tools > Landscape > Generate Selected` | `Assets/GeneratedLandscapes/` | Domyślny teren `200×200 m` |
-| [lib-vfx](https://github.com/MatPomGit/lib-vfx) | `GenerateVfx` / `Tools > VFX > Generate Selected` | `Assets/GeneratedVfx/` | 7 efektów sterowanych w Timeline |
-| [lib-characters](https://github.com/MatPomGit/lib-characters) | `PrepareCharacters` / `Tools > Characters > Prepare Inbox` | `Assets/CharacterInbox/`, `Assets/PreparedCharacters/` | Wymaga weryfikacji retargetingu w Animatorze |
-| [lib-materials](https://github.com/MatPomGit/lib-materials) | `GenerateMaterials` / `Tools > Materials > Generate Selected` | `Assets/GeneratedMaterials/` | Paleta 6 nieprzezroczystych materiałów URP Lit |
-| [lib-vehicles](https://github.com/MatPomGit/lib-vehicles) | `PrepareVehicles` / `Tools > Studio > Create Vehicle Study` | `Assets/GeneratedVehicles/` | Neutralny prefab, autorski klip, podążająca kamera i kolejka |
-| [lib-imaging](https://github.com/MatPomGit/lib-imaging) | `Tools > Imaging > Finish PNG Sequence` | `renders/`, `Assets/LocalModels/` | Opcjonalna obróbka SDR i lokalny ONNX |
+| [assets](Packages/com.matpom.assets) | `PrepareModels` | `Assets/ModelInbox/`, `Assets/PreparedModels/` | [Przygotowanie modeli](Packages/com.matpom.assets/README.md) |
+| [landscape](Packages/com.matpom.landscape) | `GenerateLandscape` / `Tools > Landscape > Generate Selected` | `Assets/GeneratedLandscapes/` | Domyślny teren `200×200 m` |
+| [vfx](Packages/com.matpom.vfx) | `GenerateVfx` / `Tools > VFX > Generate Selected` | `Assets/GeneratedVfx/` | 7 efektów sterowanych w Timeline |
+| [characters](Packages/com.matpom.characters) | `PrepareCharacters` / `Tools > Characters > Prepare Inbox` | `Assets/CharacterInbox/`, `Assets/PreparedCharacters/` | Wymaga weryfikacji retargetingu w Animatorze |
+| [materials](Packages/com.matpom.materials) | `GenerateMaterials` / `Tools > Materials > Generate Selected` | `Assets/GeneratedMaterials/` | Paleta 6 nieprzezroczystych materiałów URP Lit |
+| [vehicles](Packages/com.matpom.vehicles) | `PrepareVehicles` / `Tools > Studio > Create Vehicle Study` | `Assets/GeneratedVehicles/` | Neutralny prefab, autorski klip, podążająca kamera i kolejka |
+| [imaging](Packages/com.matpom.imaging) | `Tools > Imaging > Finish PNG Sequence` | `renders/`, `Assets/LocalModels/` | Opcjonalna obróbka SDR i lokalny ONNX |
 
 Optyka: `Tools > Cinematic > Studio > Camera optics`. Odczytaj i modyfikuj wygenerowaną kopię VolumeProfile. `PrepareVehicles` tworzy osobny VehicleStudy i VehicleQueue, bez nadpisywania GardenStudy. Kamera jest przypięta do wizualnego CameraAnchor.
 
@@ -86,23 +86,9 @@ powershell -NoProfile -File .\studio.ps1 -Action ImportVisuals -ReferenceProject
 
 odczytuje wybrane ustawienia i kopiuje oraz optymalizuje tekstury wyłącznie lokalnie do nowego `workspace` (`Assets/GeneratedStudio/`), bez modyfikacji źródeł i bez pobierania z sieci. Wskaźnik Git LFS nie zastępuje pliku zasobu; używaj wyłącznie materiałów z prawami do wykorzystania.
 
-## Tworzenie i rejestracja nowych bibliotek UPM
+## Rozwój modułów
 
-Z katalogu `unity-studio`, mając lokalną kopię kanonicznego [repo-template-lib](https://github.com/MatPomGit/repo-template-lib):
-
-```powershell
-py scripts/create_library.py lighting --destination .. --description "Cinematic lighting tools" --template ../repo-template-lib
-```
-
-Generator tworzy lokalne `lib-lighting/Packages/com.matpom.lighting` bez nadpisywania istniejących bibliotek, publikacji ani rejestracji w Studio. Przed integracją wykonaj import Unity, testy `EditMode` oraz zatwierdź `.meta`.
-
-Aby przygotować plan rejestracji (wypisuje JSON bez zapisywania plików):
-
-```powershell
-py scripts/register_library.py com.matpom.lighting --repository lib-lighting --sha <pelny-40-znakowy-SHA>
-```
-
-Po czystym imporcie sprawdź istniejący lockfile. Zmianę wygenerowaną przez Unity zgłoś przez `PR` tylko wtedy, gdy jest uzasadniona. Uruchom `py scripts/validate_upm.py --require-lock` oraz testy `EditMode`. Statyczna walidacja nie zastępuje kompilacji Unity.
+Edytuj istniejący pakiet w `Packages/com.matpom.*` i testuj w tym samym projekcie. Nie zakładaj osobnych repozytoriów dla kolejnych funkcji Studio. [Pochodzenie migracji](Packages/studio-libraries.json) zachowuje SHA i drzewa pierwotnych pakietów; nie są to zależności sieciowe. Generator osobnych bibliotek pozostaje opcjonalny dla przyszłego, rzeczywistego odbiorcy poza Studio.
 
 ## Dokumentacja i zasady
 

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Initialize','ConfigureProfiles','PrepareAll','NewWorkspace','Open','Test','EditTests','RenderPreview','RenderFilm','PrepareModels','PrepareCharacters','PrepareVehicles','GenerateLandscape','GenerateVfx','GenerateMaterials','ImportVisuals','Encode')][string]$Action = 'Open',
+    [ValidateSet('Check','Initialize','ConfigureProfiles','PrepareAll','NewWorkspace','Open','Test','EditTests','RenderPreview','RenderReview','RenderFilm','PrepareModels','PrepareCharacters','PrepareVehicles','GenerateLandscape','GenerateVfx','GenerateMaterials','ImportVisuals','Encode')][string]$Action = 'Open',
     [string]$UnityEditorPath = $env:UNITY_EDITOR_PATH,
     [string]$ReceiptPath,
     [string]$FFmpegPath,
@@ -67,7 +67,7 @@ if (-not (Test-Path -LiteralPath $UnityEditorPath -PathType Leaf)) {
     throw "Unity $version not found. Install in Unity Hub or supply -UnityEditorPath."
 }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    throw 'Install Git for Windows and ensure git.exe is on PATH (required by Unity Package Manager).'
+    throw 'Install Git for Windows and ensure git.exe is on PATH (required to manage the project checkout).'
 }
 $UnityEditorPath = (Resolve-Path -LiteralPath $UnityEditorPath).Path
 $editorVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($UnityEditorPath).ProductVersion
@@ -202,7 +202,7 @@ if ($Action -eq 'NewWorkspace') {
 }
 # The committed lock is the acceptance reference; do not silently rewrite it.
 $acceptanceLockHash = $null
-if ($Action -in @('PrepareAll','Test','Open','RenderPreview','RenderFilm')) {
+if ($Action -in @('PrepareAll','Test','Open','RenderPreview','RenderReview','RenderFilm')) {
     if ($Action -eq 'Test') {
         Invoke-UpmValidation -RequireLock
         $acceptanceLockHash = (Get-FileHash -LiteralPath (Join-Path $root 'Packages/packages-lock.json') -Algorithm SHA256).Hash
@@ -271,7 +271,7 @@ if ($Action -eq 'ConfigureProfiles') {
     Invoke-UpmValidation -RequireLock
     return
 }
-if ($Action -eq 'RenderPreview' -or $Action -eq 'RenderFilm') {
+if ($Action -in @('RenderPreview','RenderReview','RenderFilm')) {
     $method = 'MatPom.Studio.Editor.StudioWorkspace.' + $Action
     Start-Process -FilePath $UnityEditorPath -ArgumentList "-projectPath `"$root`" -executeMethod $method$graphicsArgs"
     return

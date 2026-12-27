@@ -4,33 +4,33 @@
 
 ## 1. Struktura i granice repozytorium
 
-* **`Assets/Studio/Editor`:** generuje zasoby przez API Unity (bez ręcznego tworzenia YAML) oraz udostępnia akcje integrujące biblioteki `lib-*`.
+* **`Assets/Studio/Editor`:** generuje zasoby przez API Unity (bez ręcznego tworzenia YAML) oraz udostępnia akcje integrujące pakiety osadzone.
 * **`Assets/Studio/Runtime`:** zawiera wyłącznie powiązanie zapisanego klipu z `PlayableDirector` w neutralnym przykładzie (`StudioClipAsset`).
-* **`Packages/manifest.json`:** deklaracja wersji pakietów (w tym przypiętych commitów); `packages-lock.json` jest już zapisany przez Unity; sprawdź go w czystym imporcie.
+* **`Packages/manifest.json`:** deklaruje pakiety Unity. Osiem pakietów `com.matpom.*` jest osadzonych; katalog źródeł i pochodzenia: `Packages/studio-libraries.json`. Lock zachowuje dotychczasowe wersje Unity oraz przechodzi weryfikację w czystym imporcie.
 * **`ProjectSettings/ProjectVersion.txt`:** wymagana wersja instalacji Unity Editor.
 * **`studio.ps1`:** lokalna instalacja, test importu oraz uruchamianie testów w trybie `-batchmode`.
 
-## 2. Odpowiedzialność bibliotek (`lib-*`)
+## 2. Moduły w jednym repozytorium
 
-`unity-studio` nie duplikuje algorytmów, importerów ani generatorów z bibliotek — wywołuje ich publiczne API:
+`unity-studio` utrzymuje granice istniejących pakietów i ich publiczne API; nie wymaga osobnych repozytoriów:
 
 | Biblioteka | Zakres odpowiedzialności | Wywołanie ze Studio | Zasoby lokalne / wynik |
 | --- | --- | --- | --- |
-| `lib-cinematic` | Mechanizm profili i nagrań | profile / Recorder | `renders/`, `outputs/` |
-| `lib-vehicles` | Pasywna choreografia filmowa | prefab / klip | `Assets/GeneratedVehicles/` |
-| `lib-imaging` | Obróbka po nagraniu | SDR / lokalny ONNX | `renders/` |
-| `lib-assets` | `ModelIntake` i ogólny import modeli | `PrepareModels` | `Assets/PreparedModels/` |
-| `lib-landscape` | Fikcyjne krajobrazy dekoracyjne i zapis scen | `GenerateLandscape` | sceny lokalne |
-| `lib-vfx` | Niezależne prefaby efektów i scena pokazowa | `GenerateVfx` | przypięty commit pakietu |
-| `lib-characters` | Kwalifikacja humanoidalnych Avatarów i klipów | `PrepareCharacters` | niezależnie od `lib-assets` |
-| `lib-materials` | Wspólne dekoracyjne materiały URP Lit (bez parametrów fizycznych) | `GenerateMaterials`, `ImportVisuals` | paleta materiałów |
+| `com.matpom.cinematic` | Mechanizm profili i nagrań | profile / Recorder | `renders/`, `outputs/` |
+| `com.matpom.vehicles` | Pasywna choreografia filmowa | prefab / klip | `Assets/GeneratedVehicles/` |
+| `com.matpom.imaging` | Obróbka po nagraniu | SDR / lokalny ONNX | `renders/` |
+| `com.matpom.assets` | `ModelIntake` i ogólny import modeli | `PrepareModels` | `Assets/PreparedModels/` |
+| `com.matpom.landscape` | Fikcyjne krajobrazy dekoracyjne i zapis scen | `GenerateLandscape` | sceny lokalne |
+| `com.matpom.vfx` | Niezależne prefaby efektów i scena pokazowa | `GenerateVfx` | lokalne prefaby |
+| `com.matpom.characters` | Kwalifikacja humanoidalnych Avatarów i klipów | `PrepareCharacters` | oddzielne API |
+| `com.matpom.materials` | Wspólne dekoracyjne materiały URP Lit (bez parametrów fizycznych) | `GenerateMaterials`, `ImportVisuals` | paleta materiałów |
 
 ## 3. Orkiestracja i przepływ danych (`StudioWorkspace`)
 
-1. **`StudioWorkspace`** integruje sześć powyższych API poprzez polecenia `BuildScene` oraz `BuildQueues`.
+1. **`StudioWorkspace`** integruje pakiety przez ich API poprzez polecenia `BuildScene` oraz `BuildQueues`.
 2. Każda biblioteka pozostaje właścicielem swoich zasobów. Workspace kopiuje wyłącznie scenę i `TerrainData` do odrębnego lokalnego katalogu, zachowując wspólne materiały jako referencje.
 3. **`workspace.json`** jest zapisywany po kroku `preflight`. Kolejne uruchomienie ponownie wykorzystuje istniejący komplet dla tej samej konfiguracji pakietów.
-4. **Paleta materiałów (`ImportVisuals`):** `lib-materials` pobiera wybrane neutralne materiały z lokalnego źródła bez jego modyfikacji. Workspace preferuje ukończoną paletę importowaną; w razie jej braku generuje domyślną paletę pięciu ustawień. `fingerprint` obejmuje wybraną paletę i nakłada jej materiały ścieżki, drzew oraz parametry terenu na kopię sceny.
+4. **Paleta materiałów (`ImportVisuals`):** `com.matpom.materials` pobiera wybrane neutralne materiały z lokalnego źródła bez jego modyfikacji. Workspace preferuje ukończoną paletę importowaną; w razie jej braku generuje domyślną paletę pięciu ustawień. `fingerprint` obejmuje wybraną paletę i nakłada jej materiały ścieżki, drzew oraz parametry terenu na kopię sceny.
 
 ## 4. Sceny i renderowanie URP
 

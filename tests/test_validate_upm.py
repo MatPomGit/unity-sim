@@ -42,11 +42,45 @@ class UpmValidationTests(unittest.TestCase):
         }}
         for name in self.catalog["libraries"]:
             self.lock["dependencies"][name].update(source="git", hash=self.sha)
+        # One embedded package and several optional future Git packages exercise both modes.
+        del self.manifest["dependencies"][self.name]
+        self.catalog["libraries"][self.name].update(
+            source="embedded", origin_commit=self.sha, origin_tree="c" * 40)
+        folder = self.root / "Packages" / self.name
+        folder.mkdir()
+        self.write(f"{self.name}/package.json", {
+            "name": self.name, "version": "0.2.0", "dependencies": {}})
+        (folder / "package.json.meta").write_text("fileFormatVersion: 2\n")
+        self.lock["dependencies"][self.name] = {
+            "source": "embedded", "version": f"file:{self.name}", "depth": 0,
+            "dependencies": {}}
+        self.write("studio-libraries.json", self.catalog)
         self.write("manifest.json", self.manifest)
 
     def write(self, name, value):
         (self.root / "Packages" / name).write_text(
             json.dumps(value), encoding="utf-8")
+
+    def test_remote_shadow_of_embedded_package_is_rejected(self):
+        self.manifest["dependencies"][self.name] = self.pin
+        self.write("manifest.json", self.manifest)
+        self.assertTrue(any("remote" in e for e in validate(self.root)[0]))
+
+    def test_embedded_missing_meta_rejected(self):
+        (self.root / "Packages" / self.name / "package.json.meta").unlink()
+        self.assertTrue(any("missing metadata" in e for e in validate(self.root)[0]))
+
+    def test_embedded_lock_wrong_source_and_version_rejected(self):
+        self.lock["dependencies"][self.name].update(source="git", version=self.pin)
+        self.write("packages-lock.json", self.lock)
+        self.assertTrue(any("embedded lock" in e for e in validate(self.root, True)[0]))
+
+    def test_embedded_package_dependency_drift_rejected(self):
+        self.write(f"{self.name}/package.json", {
+            "name": self.name, "version": "0.2.0",
+            "dependencies": {"com.unity.recorder": "5.1.8"}})
+        self.write("packages-lock.json", self.lock)
+        self.assertTrue(any("embedded lock" in e for e in validate(self.root, True)[0]))
 
     def test_missing_lock_warns(self):
         errors, warnings = validate(self.root)
@@ -85,7 +119,7 @@ class UpmValidationTests(unittest.TestCase):
         self.assertTrue(validate(self.root)[0])
 
     def test_wrong_hash(self):
-        self.lock["dependencies"][self.name]["hash"] = "b" * 40
+        self.lock["dependencies"]["com.matpom.cinematic"]["hash"] = "b" * 40
         self.write("packages-lock.json", self.lock)
         self.assertTrue(validate(self.root)[0])
 
@@ -109,7 +143,7 @@ class UpmValidationTests(unittest.TestCase):
         self.assertTrue(validate(self.root)[0])
 
     def test_missing_required_library(self):
-        del self.manifest["dependencies"][self.name]
+        (self.root / "Packages" / self.name / "package.json").unlink()
         self.manifest["testables"].remove(self.name)
         self.write("manifest.json", self.manifest)
         self.assertTrue(validate(self.root)[0])
