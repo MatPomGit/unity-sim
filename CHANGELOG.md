@@ -6,6 +6,7 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 
 * Kandydat 1.1.0: osadzono osiem pakietów UPM w Studio, zachowując API, GUID, testy i licencje. Jedna ścieżka rozwoju bez aktualizacji Git pinów.
 * Pełny render Review 1080p oraz uwzględnienie źródeł osadzonych pakietów przy identyfikacji workspace i wznowieniu renderu.
+* Wspólna roadmapa zachowuje pozostałe istotne kryteria pakietów; ich instrukcje prowadzą do jednego zestawu dowodów i dokumentacji Studio.
 
 ## 1.0.0
 

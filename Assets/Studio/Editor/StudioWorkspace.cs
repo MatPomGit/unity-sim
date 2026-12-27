@@ -477,7 +477,7 @@ namespace MatPom.Studio.Editor
             var verified = Existing();
             ValidatePaths(verified);
             VerifyWorkspaceSnapshot(expected, verified);
-            Debug.Log("Studio workspace reuse: PASS; identity, manifest, scene and both queues unchanged.");
+            Debug.Log("Studio workspace reuse: PASS; identity, manifest, scene and all three queues unchanged.");
         }
 
         public static void VerifyWorkspaceSnapshot(string[] expected, Workspace workspace)
