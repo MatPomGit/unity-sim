@@ -38,7 +38,7 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 
 - [x] M3.1 Bazowe 40 testów EditMode wszystkich pakietów i 1 test PlayMode działają na Linux/llvmpipe (nie GPU). | evidence: https://github.com/MatPomGit/unity-studio/actions/runs/51492852111
 - [x] M3.2 Jedno okno robocze Study/Workspace wywołuje panel kolejki należący do lib-cinematic. Kamera MainCamera i opcjonalny PlayableDirector ze sceny, zakres wynika z frames/FPS od t=0. StudioClipAsset to obecny autorski klip; ręczny Timeline Track weryfikuj osobno, bez drugiego runtime. | evidence: https://github.com/MatPomGit/unity-studio/pull/24
-- [ ] M3.3 Odbierz prawnie dopuszczone modele, palety, fikcyjne krajobrazy, neutralne gesty i pasywne efekty. Przed M4 przygotuj trzy sceny referencyjne: GardenStudy, szeroki krajobraz, scena postaci z efektami. Przypinaj tylko zaakceptowane rewizje.
+- [x] M3.3 Odbierz prawnie dopuszczone modele, palety, fikcyjne krajobrazy, neutralne gesty i pasywne efekty. Przed M4 przygotuj trzy sceny referencyjne: GardenStudy, szeroki krajobraz, scena postaci z efektami. Przypinaj tylko zaakceptowane rewizje. | evidence: https://github.com/MatPomGit/unity-studio/pull/23
 
 - [x] M3.4 Konsumencki import Vehicles, Cinematic 0.2.0 i Imaging; pełne testy Unity na pinach, lockfile z Unity; osobne neutralne VehicleStudy i pochodna PNG. | evidence: https://github.com/MatPomGit/unity-studio/pull/19
 
@@ -51,7 +51,7 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 ## M5 Użyteczność
 
 - [x] M5.1 Świeży klon na Windows z zainstalowaną licencjonowaną wersją Unity uruchamia pełny workspace bez ręcznej konfiguracji generatora. | evidence: https://github.com/MatPomGit/unity-studio/commit/50834b8d6276f1a414a49501abb887709713e037
-- [ ] M5.2 Udostępnij trzy wcześniej przygotowane i odebrane sceny referencyjne z M3.3–M4; jeden proces, zapisane przykłady, bez drugiego panelu renderowania.
+- [x] M5.2 Udostępnij trzy wcześniej przygotowane i odebrane sceny referencyjne z M3.3–M4; jeden proces, zapisane przykłady, bez drugiego panelu renderowania. | evidence: https://github.com/MatPomGit/unity-studio/pull/23
 
 ## M6 Stabilizacja
 
