@@ -81,6 +81,55 @@ namespace MatPom.Vfx.Editor.Tests
         [TestCase(VfxKind.Campfire)]
         [TestCase(VfxKind.Mist)]
         [TestCase(VfxKind.Dust)]
+        [TestCase(VfxKind.Rain)]
+        public void SeededParticlesRepeatAfterClearAndResimulate(VfxKind kind)
+        {
+            var preset = ScriptableObject.CreateInstance<VfxPreset>();
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (!shader) { Object.DestroyImmediate(preset); Assert.Ignore("URP required."); }
+            var material = new Material(shader);
+            ParticleSystem effect = null;
+            try
+            {
+                preset.kind = kind;
+                preset.seed = 123456;
+                effect = VfxBuilder.CreateEffect(preset, material);
+                Assert.IsFalse(effect.useAutoRandomSeed);
+                Assert.AreEqual(123456u, effect.randomSeed);
+                const float sampleTime = 3f;
+                effect.Simulate(sampleTime, true, true, true);
+                var first = new ParticleSystem.Particle[effect.main.maxParticles];
+                int firstCount = effect.GetParticles(first);
+                Assert.Greater(firstCount, 0, "Test requires emitted particles.");
+                effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                Assert.AreEqual(0, effect.particleCount);
+                effect.Simulate(sampleTime, true, true, true);
+                var second = new ParticleSystem.Particle[effect.main.maxParticles];
+                int secondCount = effect.GetParticles(second);
+                Assert.AreEqual(firstCount, secondCount);
+                for (int i = 0; i < firstCount; i++)
+                {
+                    Assert.AreEqual(first[i].randomSeed, second[i].randomSeed, "Particle seed " + i);
+                    Assert.That(Vector3.Distance(first[i].position, second[i].position),
+                        Is.LessThan(0.0001f), "Particle position " + i);
+                    Assert.That(Vector3.Distance(first[i].velocity, second[i].velocity),
+                        Is.LessThan(0.0001f), "Particle velocity " + i);
+                    Assert.That(Mathf.Abs(first[i].remainingLifetime - second[i].remainingLifetime),
+                        Is.LessThan(0.0001f), "Particle lifetime " + i);
+                }
+                Assert.IsFalse(effect.main.playOnAwake);
+            }
+            finally
+            {
+                if (effect) Object.DestroyImmediate(effect.gameObject);
+                Object.DestroyImmediate(material);
+                Object.DestroyImmediate(preset);
+            }
+        }
+
+        [TestCase(VfxKind.Campfire)]
+        [TestCase(VfxKind.Mist)]
+        [TestCase(VfxKind.Dust)]
         [TestCase(VfxKind.GlowSparks)]
         [TestCase(VfxKind.DecorativeFlash)]
         [TestCase(VfxKind.Rain)]
