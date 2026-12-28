@@ -45,7 +45,7 @@ Po pierwszym rzeczywistym imporcie zatwierdź przez `PR` plik lock (`Packages/pa
 powershell -NoProfile -File .\studio.ps1 -Action Encode -ReceiptPath <ścieżka-do-receipt.json>
 ```
 
-Skrypt weryfikuje sumy SHA-256, kolejność klatek oraz `fps`, po czym zapisuje `film.mp4` obok źródeł bez nadpisywania. Zdjęcia pozostają w formacie PNG.
+Skrypt weryfikuje hashe, kolejność, wymiary, `fps` i liczbę zakodowanych klatek. Jeden klip zapisuje `film.mp4` obok źródeł. Aby zmontować kilka klipów o tych samych wymiarach i `fps`, podaj ich `receipt.json` w kolejności montażu (patrz runbook). Nie nadpisuje PNG ani istniejących filmów. Zdjęcia pozostają w PNG.
 
 Szczegółowa procedura operacyjna: [docs/runbook.md](docs/runbook.md).
 

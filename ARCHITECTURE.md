@@ -1,6 +1,6 @@
 # Architektura — `MatPomGit/unity-studio`
 
-`unity-studio` działa wyłącznie w Unity Editorze — nie wymaga serwera, konta chmurowego ani samodzielnej aplikacji wykonywalnej. Katalogi `renders/` oraz `outputs/` pozostają lokalne.
+`unity-studio` przygotowuje i renderuje sceny w Unity Editorze — nie wymaga serwera, konta chmurowego ani samodzielnej aplikacji wykonywalnej. Katalogi `renders/` oraz `outputs/` pozostają lokalne.
 
 ## 1. Struktura i granice repozytorium
 
@@ -8,7 +8,7 @@
 * **`Assets/Studio/Runtime`:** zawiera wyłącznie powiązanie zapisanego klipu z `PlayableDirector` w neutralnym przykładzie (`StudioClipAsset`).
 * **`Packages/manifest.json`:** deklaruje pakiety Unity. Osiem pakietów `com.matpom.*` jest osadzonych; katalog źródeł i pochodzenia: `Packages/studio-libraries.json`. Lock zachowuje dotychczasowe wersje Unity oraz przechodzi weryfikację w czystym imporcie.
 * **`ProjectSettings/ProjectVersion.txt`:** wymagana wersja instalacji Unity Editor.
-* **`studio.ps1`:** lokalna instalacja, test importu oraz uruchamianie testów w trybie `-batchmode`.
+* **`studio.ps1`:** lokalna instalacja, test importu, testy `-batchmode` oraz kodowanie MP4. `scripts/encode_video.py` montuje ukończone sekwencje PNG poza Unity, z kontrolą integralności i zachowaniem masterów.
 
 ## 2. Moduły w jednym repozytorium
 

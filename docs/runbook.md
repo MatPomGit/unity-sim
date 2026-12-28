@@ -8,7 +8,15 @@
 
 `-Action Test` uruchamia import i weryfikację zasobów bez modyfikacji istniejących. Kiedy Unity nie startuje, otwórz log z `outputs/`, sprawdź wersję Editora, licencję i rozwiązywanie pakietów. Nie wyłączaj zabezpieczeń pakietów. Wszelkie dodatkowe integracje wymagają osobnego odbioru.
 
-Film MP4: `studio.ps1 -Action Encode -ReceiptPath <ścieżka-do-receipt.json>` korzysta z lokalnego FFmpeg (PATH lub `-FFmpegPath`), sprawdza dowód integralności i nie nadpisuje plików. Jest to kodowanie bez dźwięku H.264; sekwencja PNG pozostaje materiałem źródłowym.
+Film MP4: `studio.ps1 -Action Encode -ReceiptPath <ścieżka-do-receipt.json>` korzysta z lokalnego FFmpeg (PATH lub `-FFmpegPath`) i Pythona (`py.exe`). Sprawdza integralność dokładnie tych bajtów PNG, które przekazuje encoderowi, wymiary i liczbę klatek. Nie wymaga uruchomienia Unity. Koduje H.264 (CRF 18, yuv420p), bez dźwięku. Master PNG pozostaje nietknięty.
+
+Montaż kilku gotowych ujęć (podaj rzeczywiste ścieżki, w kolejności filmu):
+
+```powershell
+.\studio.ps1 -Action Encode -ReceiptPath @('renders/shot-a/receipt.json','renders/shot-b/receipt.json')
+```
+
+Wszystkie ujęcia muszą mieć jednakowe wymiary oraz FPS. Montaż tworzy osobny `renders/montage-<id>/film.mp4` z `montage.json` (kolejność, hashe dowodów źródłowych i filmu, liczba klatek). Nie zmienia wcześniejszych filmów. Nie skaluje ani nie interpoluje klatek. Działa na sekwencjach PNG, nie na wcześniej zakodowanych MP4.
 
 ## Ustawienia grafiki
 
