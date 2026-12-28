@@ -118,12 +118,18 @@ namespace MatPom.Characters.Editor.Tests
                 Assert.IsEmpty(good.unresolved);
                 var bad = EditorCurveBinding.FloatCurve("MissingBone", typeof(Transform), "m_LocalPosition.x");
                 AnimationUtility.SetEditorCurve(clip, bad, AnimationCurve.Linear(0, 0, 1, 1));
-                var badProperty = EditorCurveBinding.FloatCurve("GesturePivot", typeof(Transform), "nonexistent");
+                // Author a valid Light curve, then remove the component from the target.
+                // Unity rejects invalid Transform property names before they reach the inspector.
+                var light = child.AddComponent<Light>();
+                var badProperty = EditorCurveBinding.FloatCurve("GesturePivot", typeof(Light), "m_Intensity");
                 AnimationUtility.SetEditorCurve(clip, badProperty, AnimationCurve.Linear(0, 0, 1, 1));
+                var withLight = CharacterIntake.InspectBindings(root, clip);
+                CollectionAssert.DoesNotContain(withLight.unresolved, "GesturePivot:m_Intensity");
+                UnityEngine.Object.DestroyImmediate(light);
                 var result = CharacterIntake.InspectBindings(root, clip);
                 Assert.AreEqual("REVIEW", result.status);
                 CollectionAssert.Contains(result.unresolved, "MissingBone:m_LocalPosition.x");
-                CollectionAssert.Contains(result.unresolved, "GesturePivot:nonexistent");
+                CollectionAssert.Contains(result.unresolved, "GesturePivot:m_Intensity");
                 Assert.AreEqual(before, child.transform.localPosition);
             }
             finally
