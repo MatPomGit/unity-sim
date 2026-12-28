@@ -31,6 +31,18 @@ class AgentPolicyTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, policy)
 
+    def test_external_actions_are_pinned_to_full_commit_sha(self):
+        for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+            for line in workflow.read_text(encoding="utf-8").splitlines():
+                line = line.strip().removeprefix("- ")
+                if not line.startswith("uses:"):
+                    continue
+                reference = line.split(":", 1)[1].strip().split()[0].strip("'\"")
+                if reference.startswith("./"):
+                    continue
+                with self.subTest(workflow=workflow.name, action=reference):
+                    self.assertRegex(reference, r"^[^@]+@[0-9a-f]{40}$")
+
     def test_workflow_makes_delivery_states_explicit(self):
         workflow = (ROOT / ".github/AGENT_WORKFLOW.md").read_text(encoding="utf-8")
         for required in ("Definition of Ready", "Definition of Done",
