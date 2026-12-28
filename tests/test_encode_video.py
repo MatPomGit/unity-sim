@@ -4,11 +4,13 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zlib
 
-from scripts.encode_video import encode, read_receipt
+from scripts.encode_video import encode, read_receipt, frame_bytes
 
 
 def png(rgb, width=8, height=8):
@@ -28,17 +30,17 @@ class EncodeTests(unittest.TestCase):
         self.a = self.clip('a', (255, 0, 0))
         self.b = self.clip('b with spaces', (0, 0, 255))
 
-    def clip(self, name, color, fps=24):
+    def clip(self, name, color, fps=24, width=8, height=8):
         folder = self.root / name
         folder.mkdir()
         files = []
         for i in range(2):
-            data = png(color)
+            data = png(color, width, height)
             path = folder / f'frame_{i:04d}.png'
             path.write_bytes(data)
             files.append({'name': path.name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
         receipt = folder / 'receipt.json'
-        receipt.write_text(json.dumps({'schema': 1, 'frames': 2, 'width': 8, 'height': 8, 'fps': fps,
+        receipt.write_text(json.dumps({'schema': 1, 'frames': 2, 'width': width, 'height': height, 'fps': fps,
                                        'fingerprint': name, 'files': files}))
         return receipt
 
@@ -98,6 +100,37 @@ class EncodeTests(unittest.TestCase):
         single = encode([self.a], self.root, shutil.which('ffmpeg'))
         self.assertEqual(single, self.a.parent / 'film.mp4')
         self.assertTrue(single.is_file())
+
+    @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'local FFmpeg suite unavailable')
+    def test_cli_montage_1080p_with_space_in_path(self):
+        a = self.clip('review A', (255, 0, 0), fps=30, width=1920, height=1080)
+        b = self.clip('review B', (0, 0, 255), fps=30, width=1920, height=1080)
+        script = Path(__file__).resolve().parents[1] / 'scripts' / 'encode_video.py'
+        result = subprocess.run([sys.executable, str(script), '--root', str(self.root),
+                                 '--ffmpeg', 'ffmpeg', '--', str(b), str(a)],
+                                check=True, capture_output=True, text=True)
+        target, = self.root.glob('montage-*/film.mp4')
+        self.assertIn(str(target), result.stdout)
+        info = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_streams', '-of', 'json',
+                                                   str(target)]))['streams'][0]
+        self.assertEqual((info['width'], info['height'], info['r_frame_rate'], info['nb_frames']),
+                         (1920, 1080, '30/1', '4'))
+        manifest = json.loads((target.parent / 'montage.json').read_text())
+        self.assertEqual([x['receipt'] for x in manifest['clips']], ['review B/receipt.json', 'review A/receipt.json'])
+        self.assertEqual(manifest['film_sha256'], hashlib.sha256(target.read_bytes()).hexdigest())
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'local FFmpeg unavailable')
+    def test_changed_receipt_during_encoding_is_not_published(self):
+        def modify_receipt(path, frame, root, dimensions):
+            data = frame_bytes(path, frame, root, dimensions)
+            if path == self.b and frame['name'] == 'frame_0001.png':
+                path.write_bytes(path.read_bytes() + b' ')
+            return data
+        with patch('scripts.encode_video.frame_bytes', side_effect=modify_receipt):
+            with self.assertRaisesRegex(ValueError, 'Receipt changed'):
+                encode([self.a, self.b], self.root, shutil.which('ffmpeg'))
+        self.assertFalse(list(self.root.glob('montage-*')))
+        self.assertFalse(list(self.root.glob('.encode-*')))
 
     @unittest.skipUnless(shutil.which('ffmpeg'), 'local FFmpeg unavailable')
     def test_tampered_frame_leaves_no_film(self):

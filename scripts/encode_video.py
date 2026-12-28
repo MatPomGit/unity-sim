@@ -111,6 +111,10 @@ def encode(receipt_paths, root, ffmpeg):
             fields = dict(line.split('=', 1) for line in progress.read().decode().splitlines() if '=' in line)
         if fields.get('progress') != 'end' or int(fields.get('frame', '0')) != total or not temporary.is_file() or temporary.stat().st_size == 0:
             raise ValueError('FFmpeg did not produce the expected frame count.')
+        # Refuse publication if the receipt changed while its frame snapshot was encoded.
+        for path, expected_hash, _ in clips:
+            if file_digest(local_path(path, root)) != expected_hash:
+                raise ValueError(f'Receipt changed during encoding: {path.name}')
         if montage:
             manifest = {'schema': 1, 'frames': total, 'width': width, 'height': height, 'fps': fps,
                         'clips': [{'receipt': p.relative_to(root).as_posix(), 'sha256': h, 'frames': r['frames']}

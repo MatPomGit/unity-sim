@@ -1,4 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Process = System.Diagnostics.Process;
+using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.SceneTemplate;
@@ -17,6 +23,10 @@ namespace MatPom.Cinematic.Editor
         [SerializeField] Camera lensCamera;
         [SerializeField] Volume lensVolume;
         [SerializeField] LensLook lensLook;
+        [SerializeField] List<string> montageReceipts = new List<string>();
+        static Process encoder;
+        static Task<string> encoderOutput, encoderError;
+        static string montageStatus = "";
         Vector2 scroll;
         QualityScope preview;
         string preflightSummary = "";
@@ -37,7 +47,111 @@ namespace MatPom.Cinematic.Editor
             Repaint();
         }
         void Restore() { preview?.Dispose(); preview = null; }
-        void OnInspectorUpdate() => Repaint();
+        void OnInspectorUpdate()
+        {
+            if (encoder != null && encoder.HasExited && encoderOutput.IsCompleted && encoderError.IsCompleted)
+            {
+                bool success = encoder.ExitCode == 0;
+                var report = success ? encoderOutput : encoderError;
+                string result = report.Status == TaskStatus.RanToCompletion ? report.Result : "See Console or recordings.";
+                montageStatus = (success ? "Finished: " : "Encoding failed: ") + result.Trim();
+                if (montageStatus.Length > 1200) montageStatus = montageStatus.Substring(montageStatus.Length - 1200);
+                encoder.Dispose();
+                encoder = null;
+            }
+            Repaint();
+        }
+
+        // ProcessStartInfo.Arguments uses quoted arguments, not a command shell.
+        public static string QuoteEncoderArgument(string value)
+        {
+            var result = new System.Text.StringBuilder("\"");
+            int slashes = 0;
+            foreach (char ch in value)
+            {
+                if (ch == '\\') { slashes++; continue; }
+                result.Append('\\', ch == '"' ? slashes * 2 + 1 : slashes);
+                slashes = 0;
+                result.Append(ch);
+            }
+            return result.Append('\\', slashes * 2).Append('"').ToString();
+        }
+
+        public static string ReceiptSelection(string path, string root)
+        {
+            string full = Path.GetFullPath(path);
+            string prefix = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            var comparison = Application.platform == RuntimePlatform.WindowsEditor
+                ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (!full.StartsWith(prefix, comparison) || Path.GetFileName(full) != "receipt.json" || !File.Exists(full))
+                throw new ArgumentException("Choose a receipt.json inside renders/.");
+            return full;
+        }
+
+        void DrawMontage()
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Montage", EditorStyles.boldLabel);
+            string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string script = Path.Combine(project, "scripts", "encode_video.py");
+            using (new EditorGUI.DisabledScope(encoder != null || QueueRunner.Running || EditorApplication.isPlayingOrWillChangePlaymode))
+            {
+                for (int i = 0; i < montageReceipts.Count; i++)
+                {
+                    using var row = new EditorGUILayout.HorizontalScope();
+                    string path = montageReceipts[i];
+                    EditorGUILayout.LabelField(new GUIContent($"{i + 1}. {Path.GetRelativePath(QueueRunner.OutputRoot, path)}", path));
+                    using (new EditorGUI.DisabledScope(i == 0))
+                        if (GUILayout.Button("Up", GUILayout.Width(38)))
+                        {
+                            (montageReceipts[i - 1], montageReceipts[i]) = (montageReceipts[i], montageReceipts[i - 1]);
+                            break;
+                        }
+                    using (new EditorGUI.DisabledScope(i == montageReceipts.Count - 1))
+                        if (GUILayout.Button("Down", GUILayout.Width(48)))
+                        {
+                            (montageReceipts[i + 1], montageReceipts[i]) = (montageReceipts[i], montageReceipts[i + 1]);
+                            break;
+                        }
+                    if (GUILayout.Button("Remove", GUILayout.Width(65))) { montageReceipts.RemoveAt(i); break; }
+                }
+                if (GUILayout.Button("Add completed clip")) RunMontage(() =>
+                {
+                    Directory.CreateDirectory(QueueRunner.OutputRoot);
+                    string path = EditorUtility.OpenFilePanel("Select completed shot receipt", QueueRunner.OutputRoot, "json");
+                    if (path != "") montageReceipts.Add(ReceiptSelection(path, QueueRunner.OutputRoot));
+                });
+                using (new EditorGUI.DisabledScope(montageReceipts.Count == 0 || !File.Exists(script)))
+                    if (GUILayout.Button("Encode selected clips to MP4")) RunMontage(() =>
+                    {
+                        var receipts = montageReceipts.Select(path => ReceiptSelection(path, QueueRunner.OutputRoot));
+                        var args = new[] {script, "--root", QueueRunner.OutputRoot, "--ffmpeg", "ffmpeg", "--"}.Concat(receipts);
+                        var start = new ProcessStartInfo
+                        {
+                            FileName = Application.platform == RuntimePlatform.WindowsEditor ? "py.exe" : "python3",
+                            Arguments = string.Join(" ", args.Select(QuoteEncoderArgument)),
+                            WorkingDirectory = project,
+                            UseShellExecute = false,
+                            CreateNoWindow = true,
+                            RedirectStandardOutput = true,
+                            RedirectStandardError = true
+                        };
+                        encoder = Process.Start(start) ?? throw new InvalidOperationException("Could not start Python.");
+                        encoderOutput = encoder.StandardOutput.ReadToEndAsync();
+                        encoderError = encoder.StandardError.ReadToEndAsync();
+                        montageStatus = "Encoding locally. Original PNG frames remain unchanged.";
+                    });
+            }
+            if (!File.Exists(script)) EditorGUILayout.HelpBox("The local Studio encoder script is unavailable.", MessageType.Info);
+            if (montageStatus != "") EditorGUILayout.HelpBox(montageStatus, MessageType.Info);
+        }
+
+        static void RunMontage(Action action)
+        {
+            try { action(); }
+            catch (Exception ex) { montageStatus = ex.Message; Debug.LogException(ex); }
+        }
 
         void OnGUI()
         {
@@ -94,6 +208,7 @@ namespace MatPom.Cinematic.Editor
                 EditorUtility.RevealInFinder(QueueRunner.OutputRoot);
             }
             EditorGUILayout.HelpBox(QueueRunner.Status, MessageType.Info);
+            DrawMontage();
         }
 
         void ApplyOptics()

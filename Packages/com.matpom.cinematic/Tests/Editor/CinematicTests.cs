@@ -64,6 +64,33 @@ namespace MatPom.Cinematic.Editor.Tests
         }
 
         [Test]
+        public void MontageArgumentsHandleSpacesQuotesAndTrailingSeparators()
+        {
+            Assert.That(StudioWindow.QuoteEncoderArgument(""), Is.EqualTo("\"\""));
+            Assert.That(StudioWindow.QuoteEncoderArgument("a b"), Is.EqualTo("\"a b\""));
+            Assert.That(StudioWindow.QuoteEncoderArgument("a\"b"), Is.EqualTo("\"a\\\"b\""));
+            Assert.That(StudioWindow.QuoteEncoderArgument(@"C:\My project\"), Is.EqualTo("\"C:\\My project\\\\\""));
+        }
+
+        [Test]
+        public void MontageSelectionRequiresReceiptInsideRenderRoot()
+        {
+            string root = Path.Combine(directory, "renders");
+            string shot = Path.Combine(root, "shot with spaces");
+            Directory.CreateDirectory(shot);
+            string receipt = Path.Combine(shot, "receipt.json");
+            File.WriteAllText(receipt, "{}");
+            Assert.That(StudioWindow.ReceiptSelection(receipt, root), Is.EqualTo(Path.GetFullPath(receipt)));
+            string sibling = Path.Combine(directory, "renders-other");
+            Directory.CreateDirectory(sibling);
+            string outside = Path.Combine(sibling, "receipt.json");
+            File.WriteAllText(outside, "{}");
+            Assert.Throws<ArgumentException>(() => StudioWindow.ReceiptSelection(outside, root));
+            Assert.Throws<ArgumentException>(() => StudioWindow.ReceiptSelection(Path.Combine(shot, "missing.json"), root));
+            Assert.Throws<ArgumentException>(() => StudioWindow.ReceiptSelection(Path.Combine(root, "missing", "receipt.json"), root));
+        }
+
+        [Test]
         public void RecorderTemplateKeepsWildcardOutsideFilesystemPathCombination()
         {
             string attempt = Path.Combine(directory, "attempt with spaces");

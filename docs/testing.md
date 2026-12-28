@@ -22,4 +22,4 @@ ImportVisuals: odbiór obejmuje lokalną paletę, rzeczywiste PNG/JPEG, pominię
 
 Test czterech profili sprawdza realne zasoby URP postprocessingu, tryb renderera, HDR/LUT, MSAA, skalę oraz cienie. Nie jest testem wyglądu; po ConfigureProfiles porównaj Preview, Review, Film i Photo na GPU.
 
-Encode: `python -m unittest discover -s tests -p test_encode_video.py -v`. Gdy dostępny jest FFmpeg/ffprobe, test składa dwa różnobarwne syntetyczne klipy, sprawdza kolejność, liczbę klatek, rozdzielczość, FPS, hashe i niezmienność oryginałów; odrzuca modyfikację klatki. Odbiór klipów 1080p/4K na Windows pozostaje odrębny.
+Encode: `python -m unittest discover -s tests -p test_encode_video.py -v`. Gdy dostępny jest FFmpeg/ffprobe, test składa dwa różnobarwne syntetyczne klipy, sprawdza kolejność, liczbę klatek, rozdzielczość, FPS, hashe i niezmienność oryginałów; odrzuca modyfikację klatki i raportu w trakcie kodowania. Test CLI składa cztery syntetyczne klatki 1080p @30 FPS z dwóch klipów. EditMode sprawdza wybór ścieżek i quoting argumentów panelu. Odbiór panelu, rzeczywistych klipów 1080p/4K i GPU na Windows pozostaje odrębny.

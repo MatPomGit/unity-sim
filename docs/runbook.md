@@ -10,7 +10,9 @@
 
 Film MP4: `studio.ps1 -Action Encode -ReceiptPath <ścieżka-do-receipt.json>` korzysta z lokalnego FFmpeg (PATH lub `-FFmpegPath`) i Pythona (`py.exe`). Sprawdza integralność dokładnie tych bajtów PNG, które przekazuje encoderowi, wymiary i liczbę klatek. Nie wymaga uruchomienia Unity. Koduje H.264 (CRF 18, yuv420p), bez dźwięku. Master PNG pozostaje nietknięty.
 
-Montaż kilku gotowych ujęć (podaj rzeczywiste ścieżki, w kolejności filmu):
+Montaż: Tools > Cinematic > Studio > Montage. Dodaj receipt.json (Add completed clip), ustaw kolejność (Up/Down, Remove), kliknij Encode selected clips to MP4. Python i FFmpeg na PATH. Do końca nie zamykaj Unity ani nie przeładowuj skryptów. Panel poda wynik.
+
+Alternatywnie PowerShell:
 
 ```powershell
 .\studio.ps1 -Action Encode -ReceiptPath @('renders/shot-a/receipt.json','renders/shot-b/receipt.json')
