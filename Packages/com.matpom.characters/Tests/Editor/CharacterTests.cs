@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -94,6 +96,136 @@ namespace MatPom.Characters.Editor.Tests
                 EditorSceneManager.ClosePreviewScene(scene);
                 if (!string.IsNullOrEmpty(guid)) AssetDatabase.DeleteAsset(CharacterIntake.Output + "/" + guid);
                 AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
+        public void BindingPreflightFindsMissingPathAndPropertyWithoutChangingRig()
+        {
+            var root = new GameObject("Mannequin");
+            var child = new GameObject("GesturePivot");
+            var clip = new AnimationClip();
+            try
+            {
+                root.AddComponent<Animator>();
+                child.transform.SetParent(root.transform, false);
+                var binding = EditorCurveBinding.FloatCurve("GesturePivot", typeof(Transform), "m_LocalPosition.x");
+                AnimationUtility.SetEditorCurve(clip, binding, AnimationCurve.Linear(0, 0, 1, 1));
+                var before = child.transform.localPosition;
+                var good = CharacterIntake.InspectBindings(root, clip);
+                Assert.AreEqual("GENERIC_BINDINGS_OK", good.status);
+                Assert.AreEqual(1, good.floatBindings);
+                Assert.IsEmpty(good.unresolved);
+                var bad = EditorCurveBinding.FloatCurve("MissingBone", typeof(Transform), "m_LocalPosition.x");
+                AnimationUtility.SetEditorCurve(clip, bad, AnimationCurve.Linear(0, 0, 1, 1));
+                var badProperty = EditorCurveBinding.FloatCurve("GesturePivot", typeof(Transform), "nonexistent");
+                AnimationUtility.SetEditorCurve(clip, badProperty, AnimationCurve.Linear(0, 0, 1, 1));
+                var result = CharacterIntake.InspectBindings(root, clip);
+                Assert.AreEqual("REVIEW", result.status);
+                CollectionAssert.Contains(result.unresolved, "MissingBone:m_LocalPosition.x");
+                CollectionAssert.Contains(result.unresolved, "GesturePivot:nonexistent");
+                Assert.AreEqual(before, child.transform.localPosition);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(clip);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        // Two original, unskinned T-pose rigs, not imported production characters.
+        static Avatar BuildFixture(GameObject root, float scale)
+        {
+            var bones = new Dictionary<string, Transform>();
+            Transform Bone(string name, Transform parent, Vector3 position)
+            {
+                var joint = new GameObject(name).transform;
+                joint.SetParent(parent, false);
+                joint.localPosition = position * scale;
+                bones.Add(name, joint);
+                return joint;
+            }
+            var hips = Bone("Hips", root.transform, new Vector3(0, 1, 0));
+            var spine = Bone("Spine", hips, Vector3.up * .22f);
+            var chest = Bone("Chest", spine, Vector3.up * .27f);
+            var neck = Bone("Neck", chest, Vector3.up * .18f);
+            Bone("Head", neck, Vector3.up * .16f);
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                float sign = side == "Left" ? -1 : 1;
+                var upperLeg = Bone(side + "UpperLeg", hips, new Vector3(sign * .12f, -.06f, 0));
+                var lowerLeg = Bone(side + "LowerLeg", upperLeg, Vector3.down * .44f);
+                var foot = Bone(side + "Foot", lowerLeg, Vector3.down * .43f);
+                Bone(side + "Toes", foot, Vector3.forward * .15f);
+                var shoulder = Bone(side + "Shoulder", chest, new Vector3(sign * .12f, .10f, 0));
+                var upperArm = Bone(side + "UpperArm", shoulder, Vector3.right * sign * .15f);
+                var lowerArm = Bone(side + "LowerArm", upperArm, Vector3.right * sign * .28f);
+                Bone(side + "Hand", lowerArm, Vector3.right * sign * .25f);
+            }
+            var human = HumanTrait.BoneName.Where(name => bones.ContainsKey(name.Replace(" ", "")))
+                .Select(name => new HumanBone
+                {
+                    humanName = name, boneName = bones[name.Replace(" ", "")].name,
+                    limit = new HumanLimit { useDefaultValues = true }
+                }).ToArray();
+            Assert.IsEmpty(CharacterIntake.MissingRequiredBones(human));
+            var skeleton = root.GetComponentsInChildren<Transform>().Select(t => new SkeletonBone
+            {
+                name = t.name, position = t.localPosition, rotation = t.localRotation, scale = t.localScale
+            }).ToArray();
+            return AvatarBuilder.BuildHumanAvatar(root, new HumanDescription
+            {
+                human = human, skeleton = skeleton, upperArmTwist = .5f, lowerArmTwist = .5f,
+                upperLegTwist = .5f, lowerLegTwist = .5f, armStretch = .05f, legStretch = .05f
+            });
+        }
+
+        [Test]
+        public void NativeHumanPoseTransfersBetweenTwoAuthoredRigs()
+        {
+            var a = new GameObject("OriginalRigA");
+            var b = new GameObject("OriginalRigB");
+            Avatar avatarA = null, avatarB = null;
+            try
+            {
+                avatarA = BuildFixture(a, 1f);
+                avatarB = BuildFixture(b, 1.25f);
+                Assert.IsTrue(avatarA.isValid && avatarA.isHuman, "First authored rig");
+                Assert.IsTrue(avatarB.isValid && avatarB.isHuman, "Second authored rig");
+                a.AddComponent<Animator>().avatar = avatarA;
+                var animatorB = b.AddComponent<Animator>();
+                animatorB.avatar = avatarB;
+                using var source = new HumanPoseHandler(avatarA, a.transform);
+                using var target = new HumanPoseHandler(avatarB, b.transform);
+                var pose = new HumanPose();
+                source.GetHumanPose(ref pose);
+                var left = animatorB.GetBoneTransform(HumanBodyBones.LeftFoot);
+                var right = animatorB.GetBoneTransform(HumanBodyBones.RightFoot);
+                Assert.IsNotNull(left);
+                Assert.IsNotNull(right);
+                target.SetHumanPose(ref pose);
+                var beforeLeft = left.position;
+                var beforeRight = right.position;
+                int muscle = Array.FindIndex(HumanTrait.MuscleName, name => name == "Left Arm Down-Up");
+                Assert.GreaterOrEqual(muscle, 0);
+                float original = pose.muscles[muscle];
+                pose.muscles[muscle] = original > 0.2f ? -0.5f : 0.5f;
+                source.SetHumanPose(ref pose);
+                source.GetHumanPose(ref pose);
+                Assert.Greater(Mathf.Abs(pose.muscles[muscle] - original), .15f);
+                target.SetHumanPose(ref pose);
+                var transferred = new HumanPose();
+                target.GetHumanPose(ref transferred);
+                Assert.AreEqual(pose.muscles[muscle], transferred.muscles[muscle], .05f);
+                Assert.Less(Vector3.Distance(beforeLeft, left.position), .05f);
+                Assert.Less(Vector3.Distance(beforeRight, right.position), .05f);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(a);
+                UnityEngine.Object.DestroyImmediate(b);
+                if (avatarA) UnityEngine.Object.DestroyImmediate(avatarA);
+                if (avatarB) UnityEngine.Object.DestroyImmediate(avatarB);
             }
         }
 

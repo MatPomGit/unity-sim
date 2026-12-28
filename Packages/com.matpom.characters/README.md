@@ -4,4 +4,6 @@ Edytor Unity do ewidencji importowanych modeli postaci i klipów. Assets/Charact
 
 Tools > Characters > Prepare Demo tworzy własny model z brył, klip gestu i katalog referencji. Klip Generic przeznaczony do ręcznej Timeline; manekin bez Avatar i kontrolera.
 
+Tools > Characters > Check Clip Bindings: wybierz root z Animator i klip. Raport wskazuje brakujące krzywe i wstępny status Avatar; natywne kanały Humanoid nie są weryfikowane jako zwykłe pola Transform. Oceń rzeczywisty ruch w Timeline.
+
 Bieżące dowody integracji i odbioru: [testy Studio](../../docs/testing.md). Plan rozwoju: [roadmapa Studio](../../ROADMAP.md).

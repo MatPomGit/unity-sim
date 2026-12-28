@@ -55,6 +55,55 @@ namespace MatPom.Characters.Editor
             return HumanTrait.BoneName.Where((name, i) => HumanTrait.RequiredBone(i) && !mapped.Contains(name)).ToArray();
         }
 
+        [Serializable]
+        public sealed class BindingReport
+        {
+            public string status, avatarStatus;
+            public int floatBindings, objectBindings, nativeHumanoidBindings;
+            public string[] unresolved;
+        }
+
+        // Read-only preflight. Unity's actual humanoid preview remains the final check.
+        public static BindingReport InspectBindings(GameObject root, AnimationClip clip)
+        {
+            if (!root || !clip) throw new ArgumentException("Select the animation root and a clip.");
+            var animator = root.GetComponent<Animator>();
+            var avatar = animator ? animator.avatar : null;
+            bool human = avatar && avatar.isHuman && avatar.isValid &&
+                MissingRequiredBones(avatar.humanDescription.human).Length == 0;
+            var floats = AnimationUtility.GetCurveBindings(clip);
+            var objects = AnimationUtility.GetObjectReferenceCurveBindings(clip);
+            int native = 0;
+            var missing = new List<string>();
+            foreach (var binding in floats)
+            {
+                // Muscle and root-motion channels are interpreted by the native Humanoid system,
+                // not by ordinary serialized transform property lookup.
+                if (clip.humanMotion && binding.type == typeof(Animator) && binding.path == "")
+                {
+                    native++;
+                    continue;
+                }
+                if (!AnimationUtility.GetFloatValue(root, binding, out _))
+                    missing.Add(binding.path + ":" + binding.propertyName);
+            }
+            foreach (var binding in objects)
+                if (!AnimationUtility.GetObjectReferenceValue(root, binding, out _))
+                    missing.Add(binding.path + ":" + binding.propertyName);
+            bool review = clip.legacy || !animator || missing.Count > 0 ||
+                floats.Length + objects.Length == 0 || (clip.humanMotion && !human);
+            return new BindingReport
+            {
+                status = review ? "REVIEW" : clip.humanMotion ? "HUMANOID_CANDIDATE" : "GENERIC_BINDINGS_OK",
+                avatarStatus = human ? "HUMANOID_CANDIDATE" : "NO_VERIFIED_HUMANOID",
+                floatBindings = floats.Length, objectBindings = objects.Length, nativeHumanoidBindings = native,
+                unresolved = missing.ToArray()
+            };
+        }
+
+        [MenuItem("Tools/Characters/Check Clip Bindings")]
+        static void OpenBindings() => EditorWindow.GetWindow<CharacterBindingWindow>("Clip Bindings");
+
         static bool IsSource(string path)
         {
             if (string.IsNullOrEmpty(path) || !path.StartsWith("Assets/", StringComparison.Ordinal) ||
@@ -304,4 +353,31 @@ namespace MatPom.Characters.Editor
             return true;
         }
     }
+
+    public sealed class CharacterBindingWindow : EditorWindow
+    {
+        [SerializeField] GameObject root;
+        [SerializeField] AnimationClip clip;
+        Vector2 scroll;
+        CharacterIntake.BindingReport report;
+        void OnGUI()
+        {
+            EditorGUI.BeginChangeCheck();
+            root = (GameObject)EditorGUILayout.ObjectField("Animation root", root, typeof(GameObject), true);
+            clip = (AnimationClip)EditorGUILayout.ObjectField("Clip", clip, typeof(AnimationClip), false);
+            if (EditorGUI.EndChangeCheck()) report = null;
+            if (!root || !clip) return;
+            if (GUILayout.Button("Check clip")) report = CharacterIntake.InspectBindings(root, clip);
+            if (report == null) return;
+            using var area = new EditorGUILayout.ScrollViewScope(scroll);
+            scroll = area.scrollPosition;
+            EditorGUILayout.LabelField("Status", report.status);
+            EditorGUILayout.LabelField("Avatar", report.avatarStatus);
+            EditorGUILayout.LabelField($"Curves: {report.floatBindings} float, {report.objectBindings} object");
+            EditorGUILayout.LabelField($"Native humanoid channels: {report.nativeHumanoidBindings}");
+            foreach (string binding in report.unresolved) EditorGUILayout.LabelField(binding);
+            EditorGUILayout.HelpBox("Preview the pose, contact points and motion in Unity Timeline before acceptance. No source assets are changed.", MessageType.Info);
+        }
+    }
+
 }

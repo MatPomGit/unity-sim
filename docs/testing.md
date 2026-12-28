@@ -10,7 +10,7 @@ GenerateLandscape: test sceny demonstracyjnej porównuje zapisane cztery kafle (
 
 GenerateVfx: odbiór obejmuje czysty import, odtwarzanie efektów i zapis próbnych obrazów w URP z domyślną i własną konfiguracją.
 
-PrepareCharacters: import rzeczywistego humanoidalnego modelu i klipu, kontrola stanu Avatar, katalogu i ponownego przygotowania.
+PrepareCharacters: test nieinwazyjnej zgodności bindingów, dwa autorskie szkielety T-pose (native HumanPoseHandler, pojedynczy gest i położenie stóp); rzeczywisty import, retarget klipu na modelach FBX, skórę i kontakt stóp oceń na scenie. PlayMode sprawdza ponowne przewijanie istniejącego StudioClipAsset.
 
 GenerateMaterials: testy palety, rzeczywistego PNG sRGB/linear i odrzucenia błędnych slotów bez zmiany importu. Odbiór własnych map i wyglądu sceny na GPU pozostaje osobny.
 

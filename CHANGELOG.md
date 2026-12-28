@@ -4,6 +4,8 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 
 ## Unreleased
 
+* Kontrola bindingów klipu i stanu Avatar z panelu Characters, bez modyfikacji źródeł. Testy natywnego transferu pozy i przewijania istniejącego Playable.
+
 * Panel Montage: wybór, kolejność i lokalne kodowanie klipów bez opuszczania edytora. Kontrola niezmienności receipt.json przed publikacją MP4.
 
 * Import modeli schema 2: kontrola SHA-256 niezmienności źródła, prefabu i raportu, osobna rewizja bez nadpisywania. Sloty tekstur stosują właściwą przestrzeń barwną; test zapisanych dekoracyjnych kafli obejmuje również warstwy podłoża.

@@ -36,7 +36,7 @@ Krajobraz: przy zamkniętym Unity uruchom `studio.ps1 -Action GenerateLandscape`
 
 Efekty filmowe: przy zamkniętym Unity uruchom `studio.ps1 -Action GenerateVfx` z opcjonalnym `-VfxPreset Assets/Example.asset`. Otwórz scenę wskazaną w logu, ustaw własne ujęcie i zweryfikuj jakość. Zasoby służą wyłącznie dekoracjom artystycznym; nie modelują zdarzeń fizycznych.
 
-Postacie: skopiuj posiadane modele i animacje do Assets/CharacterInbox, zamknij Editor, uruchom `studio.ps1 -Action PrepareCharacters`. Raport kwalifikuje Avatar i istniejące klipy; nie zmienia importera i nie zgaduje kości. Prefaby przygotowuj przez pakiet assets; animacje komponuj w Timeline.
+Postacie: Assets/CharacterInbox → `studio.ps1 -Action PrepareCharacters` przy zamkniętym Unity. Raport nie zmienia importera ani rigów. Tools > Characters > Check Clip Bindings: wskaż root z Animator i klip, sprawdź braki. Avatar to kandydat; sprawdź ruch i kontakt stóp w Timeline.
 
 Materiały: przy zamkniętym Unity uruchom `studio.ps1 -Action GenerateMaterials` z opcjonalnym `-MaterialPreset Assets/Example.asset`. Otwórz scenę wskazaną w logu; użyj utworzonych materiałów w istniejących scenach i zweryfikuj wygląd. Źródłowe tekstury nie są zmieniane. Base/Emission: sRGB; metallic/gloss/AO: linear; Normal: ustaw importer Normal Map. Niezgodne mapy są pomijane z ostrzeżeniem.
 
