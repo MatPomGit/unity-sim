@@ -4,6 +4,6 @@ Pakiet Unity Editor do pracy nad scenami filmowymi. `Tools > Cinematic > Studio`
 
 Po przerwaniu ponów kolejkę: ukończone, niezmienione ujęcia są pomijane po sprawdzeniu hashy i wymiarów PNG. Niekompletne ujęcia nagrywane są od początku, w nowym katalogu. Nie gwarantuje to bitowej powtarzalności między GPU. Pliki trafiają do renders poza Assets. Recorder 5.1.8 — brak deklaracji path tracingu lub akumulacji HDRP w URP.
 
-Studio > Camera optics: Clean/Wide/Film, wybrana kamera i globalny Volume, kopia profilu. Po nagraniu obróbkę zapewnia opcjonalny pakiet com.matpom.imaging wykorzystujący publiczne ReadVerified. Moduły 0.2.0 działają bez AI; zależność URP 17.7.0.
+Studio > Camera optics: Clean/Wide/Film, wybrana kamera i globalny Volume, kopia profilu. Po nagraniu opcjonalną obróbkę zapewnia osadzony pakiet com.matpom.imaging wykorzystujący publiczne ReadVerified. Moduły 0.2.0 działają bez AI; zależność URP 17.7.0.
 
 Bieżące dowody integracji i odbioru: [testy Studio](../../docs/testing.md). Plan rozwoju: [roadmapa Studio](../../ROADMAP.md).

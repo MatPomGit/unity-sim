@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 import zlib
 
-from scripts.encode_video import encode, read_receipt, frame_bytes
+from scripts.encode_video import encode, read_receipt, frame_bytes, file_digest
 
 
 def png(rgb, width=8, height=8):
@@ -43,6 +43,29 @@ class EncodeTests(unittest.TestCase):
         receipt.write_text(json.dumps({'schema': 1, 'frames': 2, 'width': width, 'height': height, 'fps': fps,
                                        'fingerprint': name, 'files': files}))
         return receipt
+
+    def test_file_digest_without_python311_api(self):
+        path = self.root / 'digest.bin'
+        with patch.dict(hashlib.__dict__):
+            hashlib.__dict__.pop('file_digest', None)
+            for data in (b'', bytes(range(256)) * 8193):
+                with self.subTest(length=len(data)):
+                    path.write_bytes(data)
+                    self.assertEqual(file_digest(path), hashlib.sha256(data).hexdigest())
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'local FFmpeg unavailable')
+    def test_encode_without_python311_api(self):
+        originals = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        with patch.dict(hashlib.__dict__):
+            hashlib.__dict__.pop('file_digest', None)
+            single = encode([self.a], self.root, shutil.which('ffmpeg'))
+            montage = encode([self.b, self.a], self.root, shutil.which('ffmpeg'))
+        self.assertTrue(single.is_file())
+        manifest = json.loads((montage.parent / 'montage.json').read_text())
+        self.assertEqual(manifest['film_sha256'], hashlib.sha256(montage.read_bytes()).hexdigest())
+        for path, data in originals.items():
+            self.assertEqual(path.read_bytes(), data)
+        self.assertFalse(list(self.root.rglob('.encode-*')))
 
     def test_validate_receipt_and_reject_extra_png(self):
         self.assertEqual(read_receipt(self.a, self.root)[2]['frames'], 2)

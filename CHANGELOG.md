@@ -4,6 +4,8 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 
 ## Unreleased
 
+* Kodowanie MP4 i montaż: zgodność obliczania SHA-256 z Pythonem 3.10, bez zmiany formatu ani zasad integralności.
+
 * Kontrola bindingów klipu i stanu Avatar z panelu Characters, bez modyfikacji źródeł. Testy natywnego transferu pozy i przewijania istniejącego Playable.
 
 * Panel Montage: wybór, kolejność i lokalne kodowanie klipów bez opuszczania edytora. Kontrola niezmienności receipt.json przed publikacją MP4.
