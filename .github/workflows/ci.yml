@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repozytorium
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7, Node 24
 
       - name: Weryfikacja brakujących i osieroconych plików .meta
         shell: bash
@@ -64,7 +64,7 @@ jobs:
         testMode: [editmode, playmode]
     steps:
       - name: Checkout repozytorium
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7, Node 24
         with:
           lfs: true
 
