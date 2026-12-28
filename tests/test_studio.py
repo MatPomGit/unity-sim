@@ -8,11 +8,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class StudioTests(unittest.TestCase):
     def test_unity_asset_metadata_is_not_corrupt(self):
-        for path in (ROOT / 'Assets').rglob('*.meta'):
+        guids = set()
+        for path in [*(ROOT / 'Assets').rglob('*.meta'), *(ROOT / 'Packages').rglob('*.meta')]:
             with self.subTest(path=path):
                 data = path.read_text(encoding='utf-8-sig')
                 self.assertNotIn(chr(0), data)
-                self.assertEqual(len(re.findall(r'^guid: [0-9a-f]{32}$', data, re.M)), 1)
+                matches = re.findall(r'^guid: ([0-9a-f]{32})$', data, re.M)
+                self.assertEqual(len(matches), 1)
+                self.assertNotIn(matches[0], guids)
+                guids.add(matches[0])
         for path in (ROOT / 'Assets').rglob('*.asset'):
             with self.subTest(path=path):
                 self.assertTrue(path.read_bytes().strip(bytes([0])))
@@ -30,15 +34,13 @@ class StudioTests(unittest.TestCase):
         self.assertRegex(version, r'^6000\.7\.\d+f\d+$')
         self.assertEqual('17.7.0', manifest['com.unity.render-pipelines.universal'])
         self.assertEqual('5.1.8', manifest['com.unity.recorder'])
-        self.assertRegex(manifest['com.matpom.cinematic'], r'^https://github\.com/MatPomGit/lib-cinematic\.git\?path=/Packages/com\.matpom\.cinematic#[0-9a-f]{40}$')
-
-        self.assertRegex(manifest['com.matpom.assets'], r'^https://github\.com/MatPomGit/lib-assets\.git\?path=/Packages/com\.matpom\.assets#[0-9a-f]{40}$')
-        self.assertRegex(manifest['com.matpom.landscape'], r'^https://github\.com/MatPomGit/lib-landscape\.git\?path=/Packages/com\.matpom\.landscape#[0-9a-f]{40}$')
-        self.assertRegex(manifest['com.matpom.vfx'], r'^https://github\.com/MatPomGit/lib-vfx\.git\?path=/Packages/com\.matpom\.vfx#[0-9a-f]{40}$')
-        self.assertRegex(manifest['com.matpom.characters'], r'^https://github\.com/MatPomGit/lib-characters\.git\?path=/Packages/com\.matpom\.characters#[0-9a-f]{40}$')
-        self.assertRegex(manifest['com.matpom.materials'], r'^https://github\.com/MatPomGit/lib-materials\.git\?path=/Packages/com\.matpom\.materials#[0-9a-f]{40}$')
-        self.assertCountEqual(json.loads((ROOT / 'Packages/manifest.json').read_text())['testables'],
-                              ['com.matpom.cinematic', 'com.matpom.assets', 'com.matpom.landscape', 'com.matpom.vfx', 'com.matpom.characters', 'com.matpom.materials', 'com.matpom.vehicles', 'com.matpom.imaging'])
+        names = ['com.matpom.' + suffix for suffix in
+                 ('cinematic', 'assets', 'landscape', 'vfx', 'characters',
+                  'materials', 'vehicles', 'imaging')]
+        self.assertCountEqual(json.loads((ROOT / 'Packages/manifest.json').read_text())['testables'], names)
+        self.assertFalse(any(name.startswith('com.matpom.') for name in manifest))
+        for name in names:
+            self.assertEqual(json.loads((ROOT / 'Packages' / name / 'package.json').read_text())['name'], name)
 
     def test_model_intake_is_local_and_batch_callable(self):
         script = (ROOT / 'studio.ps1').read_text()
@@ -96,15 +98,23 @@ class StudioTests(unittest.TestCase):
         self.assertIn('/Assets/GeneratedStudio/', (ROOT / '.gitignore').read_text().splitlines())
 
     def test_vehicle_study_and_imaging_have_distinct_owners(self):
-        manifest = json.loads((ROOT / 'Packages/manifest.json').read_text())['dependencies']
         for name in ('vehicles', 'imaging'):
-            self.assertRegex(manifest['com.matpom.' + name], r'^https://github\.com/MatPomGit/lib-' + name + r'\.git\?path=/Packages/com\.matpom\.' + name + r'#[0-9a-f]{40}$')
+            self.assertTrue((ROOT / 'Packages' / ('com.matpom.' + name) / 'package.json').is_file())
         code = (ROOT / 'Assets/Studio/Editor/StudioVehicleStudy.cs').read_text()
         self.assertIn('VehicleDemoBuilder.CreateDemoAsset()', code)
         self.assertIn('CameraAnchor', code)
         self.assertIn('CameraOptics.ApplyLens', code)
         self.assertIn('PrepareVehicles', (ROOT / 'studio.ps1').read_text())
         self.assertFalse(any((ROOT / 'Assets').rglob('NeuralFinishing.cs')))
+
+    def test_review_queue_uses_film_quality_at_1080p(self):
+        code = (ROOT / 'Assets/Studio/Editor/StudioWorkspace.cs').read_text()
+        self.assertIn('reviewQueue = folder + "/ReviewQueue.asset"', code)
+        self.assertRegex(code, r'id = "garden-review"[^;]*mode = CinematicMode.Film,[^;]*width = 1920, height = 1080')
+        self.assertIn('Preflight(workspace.reviewQueue)', code)
+        self.assertIn('workspace.previewQueue, workspace.reviewQueue, workspace.filmQueue', code)
+        self.assertIn("RenderReview", (ROOT / 'studio.ps1').read_text())
+        self.assertIn("RenderReview", (ROOT / 'Assets/Studio/Editor/StudioWorkspaceWindow.cs').read_text())
 
     def test_reference_visuals_are_local_and_opt_in(self):
         script = (ROOT / 'studio.ps1').read_text()
@@ -138,7 +148,7 @@ class StudioTests(unittest.TestCase):
         self.assertIn('EditorSceneManager.SaveScene(scene, target)', code)
         self.assertNotIn('EditorSceneManager.OpenScene(path, OpenSceneMode.Single)', code)
         workspace = (ROOT / 'Assets/Studio/Editor/StudioWorkspace.cs').read_text()
-        render = workspace.split('static void RenderWorkspace(bool film)', 1)[1]
+        render = workspace.split('static void RenderWorkspace(Func<Workspace, string> queuePath)', 1)[1]
         self.assertLess(render.index('bool selectWorkspace'), render.index('var workspace = Prepare(false)'))
         self.assertLess(render.index('var workspace = Prepare(false)'), render.index('if (selectWorkspace)'))
         self.assertIn('EditorSceneManager.OpenPreviewScene(DemoPath)', code)

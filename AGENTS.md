@@ -17,14 +17,14 @@ Dokument określa zasady pracy agentów w repozytorium `MatPomGit/unity-studio`.
 
 ## 2. Zasady inżynierskie (SOLID, KISS, DRY, YAGNI)
 
-* **SOLID (granice modułów):** rozdzielaj kod za pomocą plików `.asmdef` w `Assets/Studio/` (`Runtime`, `Editor`, `Tests/EditMode`, `Tests/PlayMode`). Utrzymuj jednokierunkowe zależności.
+* **SOLID (granice modułów):** rozdzielaj kod za pomocą plików `.asmdef` w `Assets/Studio/` oraz osadzonych pakietach `Packages/com.matpom.*/`. Utrzymuj jednokierunkowe zależności.
 * **DRY (testowalna logika):** oddzielaj logikę domenową od `MonoBehaviour` jako czyste klasy C#. Dzięki temu weryfikacja zachodzi w szybkich testach `EditMode` bez uruchamiania całych scen.
 * **KISS i YAGNI:** wprowadzaj minimalne, odwracalne zmiany. Nie dodawaj warstw abstrakcji, pakietów, konfiguracji ani narzędzi na zapas. Każdy nowy wpis w `Packages/manifest.json` wymaga uzasadnienia.
 * **Brak duplikatów stanu:** nie twórz `TODO.md` ani `BACKLOG.md`. Zachowaj wymagane `ROADMAP.md` (kryteria) i `PROJECT_STATE.yaml` (stan operacyjny), bez kopiowania kolejki GitHub.
 
 ## 3. Struktura i higiena Unity
 
-* Cały kod produkcyjny umieszczaj w `Assets/Studio/Runtime/`, narzędzia edytora w `Assets/Studio/Editor/`, a testy w `Assets/Studio/Tests/EditMode/` i `Assets/Studio/Tests/PlayMode/`.
+* Kod integracji umieszczaj w `Assets/Studio/`; wspólny kod w istniejących pakietach osadzonych w `Packages/` (Runtime, Editor, Tests). Jeden PR i jedna wersja Studio. Wydziel niezależne repozytorium tylko dla potwierdzonego zewnętrznego odbiorcy.
 * Katalog `Assets/Studio/Resources/` wykorzystuj wyłącznie wtedy, gdy zasoby muszą być ładowane dynamicznie w runtime.
 * **Spójność `.meta`:** nie usuwaj ani nie modyfikuj plików `.meta` ręcznie bez odpowiadającego im zasobu. Nie dodawaj skryptów bez pary `.cs` oraz `.cs.meta` (chyba że parę generuje import Unity w trybie batchmode).
 * **Zasoby binarne:** respektuj reguły Git LFS z `.gitattributes`. Nie commituj katalogów `Library/`, `Temp/`, `Logs/`, `Build/` ani innych artefaktów objętych `.gitignore`.

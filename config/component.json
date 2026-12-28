@@ -4,8 +4,8 @@
   "type": "app",
   "component_id": "unity-studio",
   "display_name": "Unity Studio",
-  "version": "1.0.0",
-  "release_status": "scaffold",
+  "version": "1.1.0",
+  "release_status": "not_released",
   "owner": "Mateusz Pomianek",
   "license_spdx": "Apache-2.0",
   "platforms": [
@@ -28,7 +28,9 @@
   "network_egress": "package-manager-only",
   "repository_url": "https://github.com/MatPomGit/unity-studio",
   "documentation_url": "https://github.com/MatPomGit/unity-studio/blob/main/README.md",
-  "dependency_lockfiles": [],
+  "dependency_lockfiles": [
+    "Packages/packages-lock.json"
+  ],
   "consumers": [],
   "related_msc_repositories": []
 }

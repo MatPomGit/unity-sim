@@ -1,3 +1,3 @@
 # Odbiorcy
 
-Twórcy animacji i wizualizacji. Studio instaluje lib-cinematic, lib-assets, lib-landscape, lib-vfx, lib-characters i lib-materials przez konkretne commity, nie kopiuje implementacji. Kolejne projekty mogą korzystać bezpośrednio z biblioteki.
+Twórcy animacji i wizualizacji. Osiem pakietów UPM jest częścią tego samego projektu. Nowa niezależna biblioteka ma sens dopiero po potwierdzeniu innego odbiorcy. Historyczne repozytoria zachowują wydania i ślad migracji.

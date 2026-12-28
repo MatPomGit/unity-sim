@@ -31,7 +31,7 @@ namespace MatPom.Studio.Editor
         {
             public int schema = 1;
             public string packageFingerprint, createdUtc, scene, landscape, materials, effects;
-            public string prop, character, gesture, previewQueue, filmQueue, referencePalette;
+            public string prop, character, gesture, previewQueue, reviewQueue, filmQueue, referencePalette;
         }
 
         static string Fingerprint()
@@ -43,8 +43,8 @@ namespace MatPom.Studio.Editor
                 return !string.IsNullOrEmpty(reference) && AssetDatabase.LoadAssetAtPath<Material>(path)
                     ? AssetDatabase.GetAssetDependencyHash(path).ToString() : "";
             }));
-            return Hash128.Compute("studio-workspace-recipe-3|" + File.ReadAllText("Packages/manifest.json") +
-                "|" + (File.Exists(lockfile) ? File.ReadAllText(lockfile) : "") + "|" + reference + "|" + visualHash).ToString();
+            return Hash128.Compute("studio-workspace-recipe-4|" + File.ReadAllText("Packages/manifest.json") +
+                "|" + (File.Exists(lockfile) ? File.ReadAllText(lockfile) : "") + "|" + QueueRunner.EmbeddedSourceFingerprint("Packages") + "|" + reference + "|" + visualHash).ToString();
         }
 
         static readonly string[] ReferenceNames = { "M_Ground", "M_Road", "M_TreeLeaves", "M_TreeTrunk", "M_TreePine" };
@@ -121,8 +121,9 @@ namespace MatPom.Studio.Editor
             Require<GameObject>(workspace.character);
             Require<AnimationClip>(workspace.gesture);
             var preview = Require<CinematicRenderQueue>(workspace.previewQueue);
+            var review = Require<CinematicRenderQueue>(workspace.reviewQueue);
             var film = Require<CinematicRenderQueue>(workspace.filmQueue);
-            if (preview.shots == null || preview.shots.Length != 1 || film.shots == null || film.shots.Length != 2)
+            if (preview.shots == null || preview.shots.Length != 1 || review.shots == null || review.shots.Length != 1 || film.shots == null || film.shots.Length != 2)
                 throw new InvalidDataException("Workspace demonstration queues are incomplete.");
         }
 
@@ -184,6 +185,7 @@ namespace MatPom.Studio.Editor
                 character = CharacterIntake.PrepareDemoAsset(CharacterIntake.Inbox + "/MatPomDemo/" + id),
                 scene = folder + "/GardenStudy.unity",
                 previewQueue = folder + "/PreviewQueue.asset",
+                reviewQueue = folder + "/ReviewQueue.asset",
                 filmQueue = folder + "/FilmQueue.asset"
             };
             workspace.gesture = Sibling(workspace.character, "Gesture.anim");
@@ -192,6 +194,7 @@ namespace MatPom.Studio.Editor
             AssetDatabase.SaveAssets();
             ValidatePaths(workspace);
             Preflight(workspace.previewQueue);
+            Preflight(workspace.reviewQueue);
             Preflight(workspace.filmQueue);
             using (var stream = new FileStream(folder + "/workspace.json", FileMode.CreateNew, FileAccess.Write))
             using (var writer = new StreamWriter(stream)) writer.WriteLine(JsonUtility.ToJson(workspace, true));
@@ -376,6 +379,11 @@ namespace MatPom.Studio.Editor
             preview.shots = new[] { new RenderShot { id = "garden-preview", scene = scene, mode = CinematicMode.Draft,
                 frames = Mathf.Min(12, frames), fps = 30, width = 640, height = 360, warmupFrames = 2 } };
             AssetDatabase.CreateAsset(preview, workspace.previewQueue);
+            var review = ScriptableObject.CreateInstance<CinematicRenderQueue>();
+            review.profiles = profiles;
+            review.shots = new[] { new RenderShot { id = "garden-review", scene = scene, mode = CinematicMode.Film,
+                frames = frames, fps = 30, width = 1920, height = 1080, warmupFrames = 8 } };
+            AssetDatabase.CreateAsset(review, workspace.reviewQueue);
             var film = ScriptableObject.CreateInstance<CinematicRenderQueue>();
             film.profiles = profiles;
             film.shots = new[] {
@@ -398,12 +406,15 @@ namespace MatPom.Studio.Editor
         }
 
         [MenuItem("Tools/Studio/Render Preview")]
-        public static void RenderPreview() => RenderWorkspace(false);
+        public static void RenderPreview() => RenderWorkspace(workspace => workspace.previewQueue);
+
+        [MenuItem("Tools/Studio/Render Review (1080p)")]
+        public static void RenderReview() => RenderWorkspace(workspace => workspace.reviewQueue);
 
         [MenuItem("Tools/Studio/Render Film and Photo")]
-        public static void RenderFilm() => RenderWorkspace(true);
+        public static void RenderFilm() => RenderWorkspace(workspace => workspace.filmQueue);
 
-        static void RenderWorkspace(bool film)
+        static void RenderWorkspace(Func<Workspace, string> queuePath)
         {
             if (Application.isBatchMode)
                 throw new InvalidOperationException("Recorder requires an interactive graphics-capable Editor.");
@@ -419,7 +430,7 @@ namespace MatPom.Studio.Editor
             for (int i = 0; i < SceneManager.sceneCount; i++)
                 if (string.IsNullOrEmpty(SceneManager.GetSceneAt(i).path))
                     throw new InvalidOperationException("Save open untitled scenes before rendering.");
-            var queue = Require<CinematicRenderQueue>(film ? workspace.filmQueue : workspace.previewQueue);
+            var queue = Require<CinematicRenderQueue>(queuePath(workspace));
             Selection.activeObject = queue;
             EditorApplication.delayCall += () => QueueRunner.Start(queue);
         }
@@ -466,7 +477,7 @@ namespace MatPom.Studio.Editor
             var verified = Existing();
             ValidatePaths(verified);
             VerifyWorkspaceSnapshot(expected, verified);
-            Debug.Log("Studio workspace reuse: PASS; identity, manifest, scene and both queues unchanged.");
+            Debug.Log("Studio workspace reuse: PASS; identity, manifest, scene and all three queues unchanged.");
         }
 
         public static void VerifyWorkspaceSnapshot(string[] expected, Workspace workspace)
@@ -478,7 +489,7 @@ namespace MatPom.Studio.Editor
         public static string[] WorkspaceSnapshot(Workspace workspace)
         {
             var paths = new[] { Path.Combine(Path.GetDirectoryName(workspace.scene), "workspace.json"),
-                workspace.scene, workspace.previewQueue, workspace.filmQueue };
+                workspace.scene, workspace.previewQueue, workspace.reviewQueue, workspace.filmQueue };
             using (var sha = SHA256.Create())
                 return new[] { workspace.packageFingerprint }.Concat(paths.Select(path =>
                     path + "|" + File.GetLastWriteTimeUtc(path).Ticks + "|" +
@@ -492,6 +503,7 @@ namespace MatPom.Studio.Editor
             var workspace = Existing();
             ValidatePaths(workspace);
             Preflight(workspace.previewQueue);
+            Preflight(workspace.reviewQueue);
             Preflight(workspace.filmQueue);
             Debug.Log("Studio workspace structure and queue preflight: PASS; GPU output not verified.");
         }

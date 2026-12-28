@@ -1,0 +1,5 @@
+# MatPom VFX
+
+Edytor Unity do tworzenia efektów artystycznych. Create > VFX > Artistic Effect Preset, następnie Tools > VFX > Generate Selected. Każde generowanie zapisuje prefab, kopię presetu, dwie proceduralne tekstury i materiały URP oraz scenę pokazową w Assets/GeneratedVfx. Ogień ogniska, mgła, pył, świetliste iskierki, dekoracyjny błysk, deszcz i śnieg. Tools > VFX > Generate Demo przygotowuje pokaz siedmiu efektów. Cztery limity cząstek, stałe ziarno, regulowane barwa, rozmiar i czas. Prefabrykaty mają Play On Awake wyłączone; tylko instancje pokazowe włączone. Efekty ParticleSystem bez skryptów, kolizji, wyzwalaczy i symulacji. Wymaga URP Particles/Unlit.
+
+Bieżące dowody integracji i odbioru: [testy Studio](../../docs/testing.md). Plan rozwoju: [roadmapa Studio](../../ROADMAP.md).

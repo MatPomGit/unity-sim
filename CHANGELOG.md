@@ -4,6 +4,20 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 
 ## Unreleased
 
+* Kodowanie MP4 i montaż: zgodność obliczania SHA-256 z Pythonem 3.10, bez zmiany formatu ani zasad integralności.
+
+* Kontrola bindingów klipu i stanu Avatar z panelu Characters, bez modyfikacji źródeł. Testy natywnego transferu pozy i przewijania istniejącego Playable.
+
+* Panel Montage: wybór, kolejność i lokalne kodowanie klipów bez opuszczania edytora. Kontrola niezmienności receipt.json przed publikacją MP4.
+
+* Import modeli schema 2: kontrola SHA-256 niezmienności źródła, prefabu i raportu, osobna rewizja bez nadpisywania. Sloty tekstur stosują właściwą przestrzeń barwną; test zapisanych dekoracyjnych kafli obejmuje również warstwy podłoża.
+
+* Montaż wielu zweryfikowanych klipów PNG w jednym lokalnym przebiegu FFmpeg, z manifestem kolejności i SHA-256. Dotychczasowe kodowanie pojedynczego ujęcia pozostaje dostępne; brak nadpisywania i ponownej kompresji istniejącego MP4.
+
+* Kandydat 1.1.0: osadzono osiem pakietów UPM w Studio, zachowując API, GUID, testy i licencje. Jedna ścieżka rozwoju bez aktualizacji Git pinów.
+* Pełny render Review 1080p oraz uwzględnienie źródeł osadzonych pakietów przy identyfikacji workspace i wznowieniu renderu.
+* Wspólna roadmapa zachowuje pozostałe istotne kryteria pakietów; ich instrukcje prowadzą do jednego zestawu dowodów i dokumentacji Studio.
+
 ## 1.0.0
 
 * Pierwsze stabilne wydanie Unity Studio (Unity `6000.7.1f1`, URP `17.7.0`, Recorder `5.1.8`) zweryfikowane na Windows / NVIDIA GeForce RTX 4080 (`-force-d3d11`): `EditMode` 79/79 (9 assembly), `PlayMode` 2/2, `PrepareAll`, `Preview`/`1080p`/`Film 4K`/`Photo 4K`, `M2.3`, `VehicleStudy`, benchmark `M4.1` (p95 `6,900 ms`), 10 s `M4.2` oraz odbiór 3 scen referencyjnych (`GardenStudy`, `Landscape.unity`, `Showcase.unity`).

@@ -1,8 +1,8 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Initialize','ConfigureProfiles','PrepareAll','NewWorkspace','Open','Test','EditTests','RenderPreview','RenderFilm','PrepareModels','PrepareCharacters','PrepareVehicles','GenerateLandscape','GenerateVfx','GenerateMaterials','ImportVisuals','Encode')][string]$Action = 'Open',
+    [ValidateSet('Check','Initialize','ConfigureProfiles','PrepareAll','NewWorkspace','Open','Test','EditTests','RenderPreview','RenderReview','RenderFilm','PrepareModels','PrepareCharacters','PrepareVehicles','GenerateLandscape','GenerateVfx','GenerateMaterials','ImportVisuals','Encode')][string]$Action = 'Open',
     [string]$UnityEditorPath = $env:UNITY_EDITOR_PATH,
-    [string]$ReceiptPath,
+    [string[]]$ReceiptPath,
     [string]$FFmpegPath,
     [string]$LandscapePreset,
     [string]$VfxPreset,
@@ -14,49 +14,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 if ($Action -eq 'Encode') {
-    if (-not $ReceiptPath) { throw 'Supply -ReceiptPath (receipt.json from a completed cinematic shot).' }
-    $renderRoot = [IO.Path]::GetFullPath((Join-Path $root 'renders')) + [IO.Path]::DirectorySeparatorChar
-    $receiptFile = (Resolve-Path -LiteralPath $ReceiptPath).Path
-    if (-not $receiptFile.StartsWith($renderRoot, [StringComparison]::OrdinalIgnoreCase) -or
-        [IO.Path]::GetFileName($receiptFile) -ne 'receipt.json') { throw 'Receipt must be a receipt.json inside renders/.' }
+    if (-not $ReceiptPath) { throw 'Supply -ReceiptPath (one or more completed shot receipts).' }
     if (-not $FFmpegPath) { $FFmpegPath = (Get-Command ffmpeg.exe -ErrorAction Stop).Source }
     $FFmpegPath = (Resolve-Path -LiteralPath $FFmpegPath).Path
-    if (-not (Test-Path -LiteralPath $FFmpegPath -PathType Leaf)) { throw 'FFmpeg executable not found.' }
-    $shotDir = Split-Path -Parent $receiptFile
-    $receipt = Get-Content -LiteralPath $receiptFile -Raw | ConvertFrom-Json
-    $files = @($receipt.files)
-    if ($receipt.schema -ne 1 -or $receipt.frames -lt 2 -or $files.Count -ne $receipt.frames -or
-        $receipt.fps -lt 1 -or $receipt.fps -gt 120 -or [int]$receipt.fps -ne $receipt.fps -or
-        $receipt.width -lt 2 -or $receipt.height -lt 2 -or $receipt.width % 2 -ne 0 -or $receipt.height % 2 -ne 0) {
-        throw 'Invalid video receipt (schema, frame count, fps, or even resolution). A photo does not require encoding.'
-    }
-    $first = $null
-    $expected = $null
-    foreach ($frame in $files) {
-        if ($frame.name -notmatch '^frame_([0-9]{4,})\.png$' -or $frame.sha256 -notmatch '^[0-9a-f]{64}$') {
-            throw 'Invalid frame filename or hash in receipt.'
-        }
-        # Save the frame number before any subsequent regex overwrites $Matches.
-        $index = [int]([regex]::Match($frame.name, '^frame_([0-9]{4,})\.png$').Groups[1].Value)
-        if ($null -eq $first) { $first = 0; $expected = 0 }
-        if ($index -ne $expected -or $frame.name -ne ('frame_{0:D4}.png' -f $index)) { throw 'Non-consecutive frames in receipt.' }
-        $expected++
-        $framePath = Join-Path $shotDir $frame.name
-        $entry = Get-Item -LiteralPath $framePath
-        if ($entry.PSIsContainer -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $entry.Length -ne $frame.bytes -or
-            (Get-FileHash -LiteralPath $framePath -Algorithm SHA256).Hash -ne $frame.sha256) { throw "Frame integrity check failed: $($frame.name)" }
-    }
-    $target = Join-Path $shotDir 'film.mp4'
-    if (Test-Path -LiteralPath $target) { throw "Output already exists: $target" }
-    $temporary = Join-Path $shotDir ('.partial-' + [Guid]::NewGuid().ToString('N') + '.mp4')
-    try {
-        & $FFmpegPath -n -framerate ([string][int]$receipt.fps) -start_number $first -i (Join-Path $shotDir 'frame_%04d.png') -frames:v $files.Count -an -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart $temporary
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $temporary -PathType Leaf)) { throw 'FFmpeg failed. PNG originals remain unchanged.' }
-        [IO.File]::Move($temporary, $target)
-        Write-Host "Encoded: $target"
-    } finally {
-        if (Test-Path -LiteralPath $temporary -PathType Leaf) { Remove-Item -LiteralPath $temporary }
-    }
+    $launcher = Get-Command py.exe -ErrorAction Stop
+    $encoder = Join-Path $root 'scripts/encode_video.py'
+    $encoderArgs = @($encoder, '--root', (Join-Path $root 'renders'), '--ffmpeg', $FFmpegPath, '--') + $ReceiptPath
+    & $launcher.Source @encoderArgs
+    if ($LASTEXITCODE -ne 0) { throw 'Encoding failed. PNG originals remain unchanged.' }
     return
 }
 $version = ((Get-Content (Join-Path $root 'ProjectSettings\ProjectVersion.txt') -First 1) -split ':',2)[1].Trim()
@@ -67,7 +32,7 @@ if (-not (Test-Path -LiteralPath $UnityEditorPath -PathType Leaf)) {
     throw "Unity $version not found. Install in Unity Hub or supply -UnityEditorPath."
 }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    throw 'Install Git for Windows and ensure git.exe is on PATH (required by Unity Package Manager).'
+    throw 'Install Git for Windows and ensure git.exe is on PATH (required to manage the project checkout).'
 }
 $UnityEditorPath = (Resolve-Path -LiteralPath $UnityEditorPath).Path
 $editorVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($UnityEditorPath).ProductVersion
@@ -202,7 +167,7 @@ if ($Action -eq 'NewWorkspace') {
 }
 # The committed lock is the acceptance reference; do not silently rewrite it.
 $acceptanceLockHash = $null
-if ($Action -in @('PrepareAll','Test','Open','RenderPreview','RenderFilm')) {
+if ($Action -in @('PrepareAll','Test','Open','RenderPreview','RenderReview','RenderFilm')) {
     if ($Action -eq 'Test') {
         Invoke-UpmValidation -RequireLock
         $acceptanceLockHash = (Get-FileHash -LiteralPath (Join-Path $root 'Packages/packages-lock.json') -Algorithm SHA256).Hash
@@ -271,7 +236,7 @@ if ($Action -eq 'ConfigureProfiles') {
     Invoke-UpmValidation -RequireLock
     return
 }
-if ($Action -eq 'RenderPreview' -or $Action -eq 'RenderFilm') {
+if ($Action -in @('RenderPreview','RenderReview','RenderFilm')) {
     $method = 'MatPom.Studio.Editor.StudioWorkspace.' + $Action
     Start-Process -FilePath $UnityEditorPath -ArgumentList "-projectPath `"$root`" -executeMethod $method$graphicsArgs"
     return

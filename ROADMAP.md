@@ -2,7 +2,7 @@
 
 Plan wspólny Unity Studio i jego bibliotek, 2026-12-24. Cel: lokalne studio filmowe, jedno środowisko edycji i rejestracji, bez konieczności pracy w czasie rzeczywistym podczas finalnego renderu. Zachowaj KISS, URP i standard metrów; brak nowego renderera, serwera czy rozbudowy bibliotek na zapas.
 
-Stan bazowy: Studio 0.3.0, Editor 6000.7.1f1 z ProjectVersion.txt, URP 17.7.0, Recorder 5.1.8. Sześć pakietów przypiętych do commitów. Dwa piny równe main, cztery wcześniejsze piny mają identyczne drzewa. CI Studio 40/40 EditMode i 1/1 PlayMode na Linux/llvmpipe. Windows/RTX 4080 i rejestracja Recorder na rzeczywistym GPU: NOT_RUN. Nie utożsamiaj testów z jakością finalnego obrazu.
+Historyczny stan bazowy (24.12): Studio 0.3.0, Editor 6000.7.1f1 z ProjectVersion.txt, URP 17.7.0, Recorder 5.1.8. Sześć pakietów przypiętych do commitów. Dwa piny równe main, cztery wcześniejsze piny mają identyczne drzewa. CI Studio 40/40 EditMode i 1/1 PlayMode na Linux/llvmpipe. Windows/RTX 4080 i rejestracja Recorder na rzeczywistym GPU: NOT_RUN. Nie utożsamiaj testów z jakością finalnego obrazu. Wydanie 1.0.0 odebrano na Windows; dla kandydata 1.1.0 obowiązują M7.3–M7.4.
 
 Zadania w Issues, wersje w Milestones, jeden PR na spójny etap. Odhaczaj tylko potwierdzone kryteria z dowodem. Postęp: `python scripts/roadmap_progress.py` mierzy udział spełnionych kryteriów, nie nakład ani jakość.
 
@@ -15,7 +15,7 @@ Zadania w Issues, wersje w Milestones, jeden PR na spójny etap. Odhaczaj tylko 
 | 0.6.0 | M4–M5: wizualny odbiór, benchmark Draft/Film i gotowe sceny | 3–5 sesji |
 | 1.0.0 | M6–M7: pełny odbiór RC, autoryzowane wydanie i ponowna instalacja | 2–3 sesje |
 
-Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie wydawaj automatycznie. Są to propozycje, nie potwierdzone terminy. Najpierw zbadaj rzeczywiste blokery i popraw je w minimalnym zakresie. SemVer bibliotek jest niezależny od numeru Studio.
+Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie wydawaj automatycznie. Są to propozycje, nie potwierdzone terminy. Najpierw zbadaj rzeczywiste blokery i popraw je w minimalnym zakresie. Od 1.1.0 rozwijaj, testuj i wydawaj Studio jako jeden projekt; zachowaj wersje manifestów pakietów wymagane przez UPM.
 
 ## M0 Koncepcja
 
@@ -63,23 +63,20 @@ Przejście do kolejnej wersji dopiero po zaliczeniu przypisanych kryteriów; nie
 - [x] M7.1 Po osobnej zgodzie autoryzowane 1.0.0 jest faktycznie dostępne z identyfikowalnym artefaktem, instrukcją instalacji i sumami. | evidence: https://github.com/MatPomGit/unity-studio/commit/064a757c2310e961e61e8700d0ea8185ece52b18
 - [ ] M7.2 Odbiorca otwiera świeży klon, przygotowuje neutralną scenę, nagrywa film i zdjęcie bez ręcznej konfiguracji generatora.
 
-## Roadmapy bibliotek
+- [ ] M7.3 Osadzić wszystkie osiem pakietów (API, GUID, testy i licencje); potwierdzić świeży import, wszystkie assembly, lock oraz odbiór Windows. Dopiero wtedy zarchiwizować stare repozytoria.
+- [ ] M7.4 Szybki podgląd, pełny klip 1080p Review i master 4K; test renderu i wznowienia po zmianie źródła, bez nadpisywania poprzednich nagrań.
 
-| Pakiet | Odpowiedzialność i priorytet |
-| --- | --- |
-| [lib-cinematic](https://github.com/MatPomGit/lib-cinematic/blob/main/ROADMAP.md) | P0: profile, optyka, Timeline, Recorder i receipt |
-| [lib-vehicles](https://github.com/MatPomGit/lib-vehicles/blob/main/ROADMAP.md) | P1: choreografia, klip i kamera |
-| [lib-imaging](https://github.com/MatPomGit/lib-imaging/blob/main/ROADMAP.md) | P2: postprodukcja, modele lokalne |
-| [lib-assets](https://github.com/MatPomGit/lib-assets/blob/main/ROADMAP.md) | P1: bezpieczne przygotowanie modeli i prefabów |
-| [lib-materials](https://github.com/MatPomGit/lib-materials/blob/main/ROADMAP.md) | P1: palety URP Lit, tekstury i kontrola praw |
-| [lib-landscape](https://github.com/MatPomGit/lib-landscape/blob/main/ROADMAP.md) | P2: fikcyjne krajobrazy, dekoracje i roślinność |
-| [lib-characters](https://github.com/MatPomGit/lib-characters/blob/main/ROADMAP.md) | P2: katalog, neutralne klipy i retargeting |
-| [lib-vfx](https://github.com/MatPomGit/lib-vfx/blob/main/ROADMAP.md) | P2: pasywne efekty artystyczne i jakość obrazu |
+M7.5–M7.10 to dalszy rozwój po odbiorze monorepo, nie dodatkowe warunki konsolidacji M7.3–M7.4.
 
-P0 odblokowuje odbiór narzędzia; P1 dostarcza zasoby, P2 wzbogaca kompozycję. Bez nowych bibliotek przed wynikiem pomiarów. Każdy pakiet posiada własny zestaw kryteriów; Studio integruje, nie duplikuje.
+- [ ] M7.5 Odbierz ≥5 legalnych modeli (OBJ i FBX) w jednym przepływie importu. Porównaj skale, osie, pivot, bounds, LOD, materiały i hashe źródeł; sprawdź integralność intake.json, brak nadpisania i odrzucanie niekompletnych danych. Prowadź ewidencję praw do użycia. Uprość receptury za pomocą istniejących ScriptableObject, scen i Timeline, bez nowego formatu. Schema 2 i pięć autorskich OBJ w testach; FBX i odbiór Windows oczekują.
+- [ ] M7.6 Odbierz dekoracyjne kafle 2×2, szwy i odtwarzalność presetu/ziarna, paletę bliskiego i dalszego planu oraz roślinność. Sprawdź LOD, mapy sRGB/linear, cienie i odbicia przy tym samym ujęciu. Porównaj SSR, GTAO, GI i rozgrzewanie klatek na RTX 4080 (czas, VRAM, migotanie); przyjmij tylko korzystne konfiguracje. Test wspólnych krawędzi czterech zapisanych dekoracyjnych kafli i kontrola map sRGB/linear; porównanie GPU oczekuje.
+- [ ] M7.7 Uprość kolejkę i montaż zweryfikowanych klipów przez istniejący panel i lokalny encoder; sprawdź liczbę, kolejność i hashe klatek, zachowaj master PNG. Bez dodatkowych usług ani zakupów. Montaż `Encode` i uporządkowana lista klipów w panelu wdrożone w PR #30; test CLI 1080p na syntetycznych PNG, odbiór panelu i rzeczywistych klipów Windows oczekuje.
+- [ ] M7.8 Odbierz neutralną animację dwóch legalnych humanoidów: Avatar, zgodność bindingów, kontakt stóp i retargeting. W scenie artystycznej sprawdź autorski klip neutralnego pojazdu, kamerę i przewijanie; nie wprowadzaj drugiego runtime. Preflight bindingów, dwa autorskie szkielety T-pose i test przewijania istniejącego Playable w PR #30; odbiór rzeczywistych modeli, klipów i kamery oczekuje.
+- [ ] M7.9 Porównaj pasywne dekoracyjne VFX przy stałym ziarnie i konfiguracji Timeline w scenie dziennej i nocnej. Sprawdź reset, preroll, płynność, koszt przezroczystości i niezmienione prefaby; bez obietnicy identycznych pikseli między GPU.
+- [ ] M7.10 Jeżeli dostępny jest legalny lokalny ONNX do odszumiania/upscale, porównaj CPU i GPUCompute na 24 klatkach z niezmienionym masterem oraz natywnym renderem. Zapisz czas, VRAM, detale, migotanie i licencję. Bez uzasadnionej potrzeby lub modelu odnotuj decyzję o pominięciu; zwykła korekta SDR działa bez AI.
 
 ## Kierunek po 1.0
 
 Eksperymentuj z jakością oświetlenia, stabilnością czasową, wysoką rozdzielczością i materiałami tylko na mierzalnych porównaniach. Ray tracing, path tracing, akumulacja próbek, EXR lub inne dodatkowe formaty są opcjonalne wyłącznie po potwierdzeniu wsparcia przez bieżący URP i Recorder. Nie stanowią wymagania wydania 1.0. Sceny i efekty pozostają artystyczne, bez symulacji operacyjnej i automatycznych zachowań.
 
-Szacunkowo 10–16 dalszych spójnych PR do stabilnego odbioru, zależnie od rzeczywistych usterek na Windows/GPU; nie twórz mikro-PR tylko dla statystyki.
+Następne 3–5 spójnych iteracji po odbiorze monorepo (połącz pokrewne kryteria), zależnie od wyników pomiarów i rzeczywistych potrzeb twórcy.

@@ -7,11 +7,11 @@ owner: Mateusz Pomianek
 updated: 2026-12-27
 lifecycle: scaffold
 # Odbiór wydania Windows/GPU (M2.1-M2.3, M3.4, M4.1-M4.2) wykonany lokalnie 2026-12-27 na RTX 4080 (-force-d3d11); patrz ROADMAP.md i PR #19.
-evidence_status: pass
+evidence_status: not_run
 device_validation_status: not_applicable
 pages_status: not_configured
-release_status: released
-source_version: 1.0.0
-next_action: collect_m7_2_external_recipient_smoke_test
+release_status: not_released
+source_version: 1.1.0
+next_action: verify_m7_3_embedded_clean_import_and_m7_4_review
 blockers:
   - d3d12_mono_typecache_crash_workaround_d3d11

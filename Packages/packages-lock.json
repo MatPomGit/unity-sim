@@ -1,72 +1,64 @@
 {
   "dependencies": {
     "com.matpom.assets": {
-      "version": "https://github.com/MatPomGit/lib-assets.git?path=/Packages/com.matpom.assets#4cab93ee2dfab9cf1e88a395de0d956f2dff4625",
+      "version": "file:com.matpom.assets",
       "depth": 0,
-      "source": "git",
-      "dependencies": {},
-      "hash": "4cab93ee2dfab9cf1e88a395de0d956f2dff4625"
+      "source": "embedded",
+      "dependencies": {}
     },
     "com.matpom.characters": {
-      "version": "https://github.com/MatPomGit/lib-characters.git?path=/Packages/com.matpom.characters#0358fad07d61aa9bbec6114eed905dc1e1b87837",
+      "version": "file:com.matpom.characters",
       "depth": 0,
-      "source": "git",
-      "dependencies": {},
-      "hash": "0358fad07d61aa9bbec6114eed905dc1e1b87837"
+      "source": "embedded",
+      "dependencies": {}
     },
     "com.matpom.cinematic": {
-      "version": "https://github.com/MatPomGit/lib-cinematic.git?path=/Packages/com.matpom.cinematic#72fba88cb3e836c13282292506bda6e15dc27ef2",
+      "version": "file:com.matpom.cinematic",
       "depth": 0,
-      "source": "git",
+      "source": "embedded",
       "dependencies": {
         "com.unity.recorder": "5.1.8",
         "com.unity.render-pipelines.universal": "17.7.0"
-      },
-      "hash": "72fba88cb3e836c13282292506bda6e15dc27ef2"
+      }
     },
     "com.matpom.imaging": {
-      "version": "https://github.com/MatPomGit/lib-imaging.git?path=/Packages/com.matpom.imaging#88b24c9e04deb21ddf1fe06a5edc5e9eadad4c9c",
+      "version": "file:com.matpom.imaging",
       "depth": 0,
-      "source": "git",
+      "source": "embedded",
       "dependencies": {
         "com.matpom.cinematic": "0.2.0",
         "com.unity.ai.inference": "2.4.1"
-      },
-      "hash": "88b24c9e04deb21ddf1fe06a5edc5e9eadad4c9c"
+      }
     },
     "com.matpom.landscape": {
-      "version": "https://github.com/MatPomGit/lib-landscape.git?path=/Packages/com.matpom.landscape#b975bb941d7fa0e6ed5042fae6cc6930812e39d2",
+      "version": "file:com.matpom.landscape",
       "depth": 0,
-      "source": "git",
+      "source": "embedded",
       "dependencies": {
         "com.unity.modules.terrain": "1.0.0",
         "com.unity.modules.terrainphysics": "1.0.0"
-      },
-      "hash": "b975bb941d7fa0e6ed5042fae6cc6930812e39d2"
+      }
     },
     "com.matpom.materials": {
-      "version": "https://github.com/MatPomGit/lib-materials.git?path=/Packages/com.matpom.materials#40897a5ae640728fdf7e65de3ff21974d5ad9d4e",
+      "version": "file:com.matpom.materials",
       "depth": 0,
-      "source": "git",
-      "dependencies": {},
-      "hash": "40897a5ae640728fdf7e65de3ff21974d5ad9d4e"
+      "source": "embedded",
+      "dependencies": {}
     },
     "com.matpom.vehicles": {
-      "version": "https://github.com/MatPomGit/lib-vehicles.git?path=/Packages/com.matpom.vehicles#f01f48f085c25d7cdcd3d038a12a069a6e9e0065",
+      "version": "file:com.matpom.vehicles",
       "depth": 0,
-      "source": "git",
+      "source": "embedded",
       "dependencies": {
         "com.unity.modules.animation": "1.0.0",
         "com.unity.modules.physics": "1.0.0"
-      },
-      "hash": "f01f48f085c25d7cdcd3d038a12a069a6e9e0065"
+      }
     },
     "com.matpom.vfx": {
-      "version": "https://github.com/MatPomGit/lib-vfx.git?path=/Packages/com.matpom.vfx#8ebb1040f3017d76a939fcd734bee1bb41ab9e43",
+      "version": "file:com.matpom.vfx",
       "depth": 0,
-      "source": "git",
-      "dependencies": {},
-      "hash": "8ebb1040f3017d76a939fcd734bee1bb41ab9e43"
+      "source": "embedded",
+      "dependencies": {}
     },
     "com.unity.ai.inference": {
       "version": "2.6.1",
@@ -192,24 +184,6 @@
         "com.unity.render-pipelines.core": "17.7.0"
       }
     },
-    "com.unity.sdk.linux-arm64": {
-      "version": "1.1.1",
-      "depth": 0,
-      "source": "registry",
-      "dependencies": {
-        "com.unity.sysroot.base": "1.1.1"
-      },
-      "url": "https://packages.unity.com"
-    },
-    "com.unity.sdk.linux-x86_64": {
-      "version": "1.1.1",
-      "depth": 0,
-      "source": "registry",
-      "dependencies": {
-        "com.unity.sysroot.base": "1.1.1"
-      },
-      "url": "https://packages.unity.com"
-    },
     "com.unity.searcher": {
       "version": "4.9.5",
       "depth": 2,
@@ -226,13 +200,6 @@
         "com.unity.searcher": "4.9.5",
         "com.unity.graph-authoring": "1.0.0"
       }
-    },
-    "com.unity.sysroot.base": {
-      "version": "1.1.1",
-      "depth": 1,
-      "source": "registry",
-      "dependencies": {},
-      "url": "https://packages.unity.com"
     },
     "com.unity.test-framework": {
       "version": "1.9.0",
@@ -262,15 +229,6 @@
         "com.unity.modules.audio": "1.0.0",
         "com.unity.modules.particlesystem": "1.0.0"
       }
-    },
-    "com.unity.toolchain.linux-x86_64-linux": {
-      "version": "1.1.1",
-      "depth": 0,
-      "source": "registry",
-      "dependencies": {
-        "com.unity.sysroot.base": "1.1.1"
-      },
-      "url": "https://packages.unity.com"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",
