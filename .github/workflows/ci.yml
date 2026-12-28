@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repozytorium
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7, Node 24
+        with:
+          persist-credentials: false
 
       - name: Weryfikacja brakujących i osieroconych plików .meta
         shell: bash
@@ -28,8 +30,8 @@ jobs:
           errors=0
 
           if [ ! -d "Assets" ]; then
-            echo "Brak katalogu Assets/ — pomijam kontrolę."
-            exit 0
+            echo "::error::Brak wymaganego katalogu Assets."
+            exit 1
           fi
 
           # 1. Pliki i katalogi w Assets/ muszą posiadać towarzyszący plik .meta
@@ -67,9 +69,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7, Node 24
         with:
           lfs: true
+          persist-credentials: false
 
       - name: Cache katalogu Library
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Library
           key: Library-${{ matrix.testMode }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
@@ -77,7 +80,7 @@ jobs:
             Library-${{ matrix.testMode }}-
 
       - name: Uruchomienie testów Unity (${{ matrix.testMode }})
-        uses: game-ci/unity-test-runner@v4
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -88,7 +91,7 @@ jobs:
           checkName: Unity Tests (${{ matrix.testMode }})
 
       - name: Publikacja wyników testów
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: test-results-${{ matrix.testMode }}

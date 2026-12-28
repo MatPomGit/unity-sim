@@ -3,9 +3,23 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = ("android", "desktop", "sensor", "unity", "web")
+
+
+def external_action_refs(directory):
+    for workflow in sorted(directory.iterdir()):
+        if workflow.suffix not in (".yml", ".yaml") or not workflow.is_file():
+            continue
+        document = yaml.safe_load(workflow.read_text(encoding="utf-8"))
+        for job in document["jobs"].values():
+            for node in (job, *job.get("steps", [])):
+                if "uses" in node and not node["uses"].startswith("./"):
+                    yield workflow.name, node["uses"]
 
 
 class AgentPolicyTests(unittest.TestCase):
@@ -30,6 +44,34 @@ class AgentPolicyTests(unittest.TestCase):
                          "dokładnym HEAD SHA", "nie jest GitHub"):
             with self.subTest(required=required):
                 self.assertIn(required, policy)
+
+    def test_external_actions_are_pinned_to_full_commit_sha(self):
+        for workflow, reference in external_action_refs(ROOT / ".github/workflows"):
+            with self.subTest(workflow=workflow, action=reference):
+                self.assertRegex(reference, r"^[^@]+@[0-9a-f]{40}$")
+
+    def test_action_refs_include_yaml_flow_steps_and_reusable_workflows(self):
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            (folder / "test.yaml").write_text(
+                "jobs:\n  test:\n    steps:\n"
+                "      - {uses: actions/checkout@v7}\n"
+                "      - {uses: ./local-action}\n"
+                "  reusable:\n    uses: owner/repo/.github/workflows/test.yml@main\n",
+                encoding="utf-8",
+            )
+            (folder / "other.yml").write_text(
+                "jobs: {test: {steps: [{uses: actions/cache@v6}]}}\n",
+                encoding="utf-8",
+            )
+            self.assertCountEqual(
+                external_action_refs(folder),
+                [
+                    ("test.yaml", "actions/checkout@v7"),
+                    ("test.yaml", "owner/repo/.github/workflows/test.yml@main"),
+                    ("other.yml", "actions/cache@v6"),
+                ],
+            )
 
     def test_workflow_makes_delivery_states_explicit(self):
         workflow = (ROOT / ".github/AGENT_WORKFLOW.md").read_text(encoding="utf-8")

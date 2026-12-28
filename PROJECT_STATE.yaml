@@ -4,11 +4,11 @@ repository_type: app
 component_id: unity-studio
 programme: null
 owner: Mateusz Pomianek
-updated: 2026-12-27
+updated: 2026-12-28
 lifecycle: scaffold
 # Odbiór wydania Windows/GPU (M2.1-M2.3, M3.4, M4.1-M4.2) wykonany lokalnie 2026-12-27 na RTX 4080 (-force-d3d11); patrz ROADMAP.md i PR #19.
 evidence_status: not_run
-device_validation_status: not_applicable
+device_validation_status: not_run
 pages_status: not_configured
 release_status: not_released
 source_version: 1.1.0
