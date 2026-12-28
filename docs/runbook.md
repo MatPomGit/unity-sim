@@ -28,7 +28,7 @@ Wszystkie ujęcia muszą mieć jednakowe wymiary oraz FPS. Montaż tworzy osobny
 2. Surface Cache GI wymaga wyłączenia Static Batching, ustawienia Default Mesh Buffer Target na Raw w Graphics, dodania Renderer Feature oraz Global Volume Override Surface Cache Global Illumination. Na DX12 używa sprzętowego śledzenia promieni, jeśli sprzęt i konfiguracja to wspierają; nie jest to path tracing. Nie łącz tej techniki z baked GI. Ustaw ją dla konkretnej produkcji dopiero po ocenie jakości i pamięci GPU.
 3. W filmie zwiększ rozgrzewanie klatek dla technik temporalnych, porównuj cienie i odbicia na klatkach testowych, zapisuj wyniki. Zobacz instrukcje Unity 6.7: [SSR](https://docs.unity.com/en-us/engine/6000.7/manual/lighting-overview/lighting/reflection-probes/ssr/ssr-enable), [Surface Cache GI](https://docs.unity.com/en-us/engine/6000.7/manual/lighting-overview/lighting/surface-cache-gi/set-up).
 
-Modele z pakietu assets: skopiuj pliki wraz z teksturami do Assets/ModelInbox, uruchom `studio.ps1 -Action PrepareModels` przy zamkniętym Editorze. W GUI użyj Tools > Assets > Prepare Selection/Inbox. Sprawdź każdy intake.json, skalę i materiały. Model źródłowy pozostaje nietknięty. Używaj wyłącznie materiałów z prawami do wykorzystania; oba katalogi lokalne.
+Modele z pakietu assets: skopiuj pliki wraz z teksturami do Assets/ModelInbox, uruchom `studio.ps1 -Action PrepareModels` przy zamkniętym Editorze. W GUI użyj Tools > Assets > Prepare Selection/Inbox. Sprawdź intake.json, skalę, materiały i dokumentację praw do materiału. Schema 2 zachowuje SHA-256 pliku źródła, prefabu i raportu; zmodyfikowanego lub niekompletnego wyniku nie nadpisuje. Stare katalogi bez sufiksu -v2 pozostają nietknięte. Prawa do materiału potwierdza autor, nie checksum. Oba katalogi lokalne.
 
 Krajobraz: przy zamkniętym Unity uruchom `studio.ps1 -Action GenerateLandscape`. Jeżeli masz własny LandscapePreset, wskaż go przez `-LandscapePreset Assets/Example.asset`. Wygenerowany katalog i ścieżka sceny pojawią się w logu Editor. Dostosuj kadr, materiały i roślinność; nie zastępuj rzeczywistego odbioru jakości samym wynikiem generowania.
 
@@ -36,7 +36,7 @@ Efekty filmowe: przy zamkniętym Unity uruchom `studio.ps1 -Action GenerateVfx` 
 
 Postacie: skopiuj posiadane modele i animacje do Assets/CharacterInbox, zamknij Editor, uruchom `studio.ps1 -Action PrepareCharacters`. Raport kwalifikuje Avatar i istniejące klipy; nie zmienia importera i nie zgaduje kości. Prefaby przygotowuj przez pakiet assets; animacje komponuj w Timeline.
 
-Materiały: przy zamkniętym Unity uruchom `studio.ps1 -Action GenerateMaterials` z opcjonalnym `-MaterialPreset Assets/Example.asset`. Otwórz scenę wskazaną w logu; użyj utworzonych materiałów w istniejących scenach i zweryfikuj wygląd. Źródłowe tekstury nie są zmieniane.
+Materiały: przy zamkniętym Unity uruchom `studio.ps1 -Action GenerateMaterials` z opcjonalnym `-MaterialPreset Assets/Example.asset`. Otwórz scenę wskazaną w logu; użyj utworzonych materiałów w istniejących scenach i zweryfikuj wygląd. Źródłowe tekstury nie są zmieniane. Base/Emission: sRGB; metallic/gloss/AO: linear; Normal: ustaw importer Normal Map. Niezgodne mapy są pomijane z ostrzeżeniem.
 
 ## Pierwsze otwarcie pełnego studia
 

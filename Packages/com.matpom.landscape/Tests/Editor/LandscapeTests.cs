@@ -87,6 +87,19 @@ namespace MatPom.Landscape.Editor.Tests
                 Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<TerrainLayer>(folder + "/Earth.terrainlayer"));
                 Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Mesh>(folder + "/DecorativePath.asset"));
                 Assert.IsTrue(LandscapeBuilder.IsVisualPrefab(AssetDatabase.LoadAssetAtPath<GameObject>(folder + "/DemoTree.prefab")));
+                // Verify actual saved terrain data for the four decorative tiles, not only the analytic function.
+                var tiles = new TerrainData[2, 2];
+                for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++)
+                {
+                    tiles[x, z] = AssetDatabase.LoadAssetAtPath<TerrainData>(folder + $"/Terrain-{x}-{z}.asset");
+                    Assert.IsNotNull(tiles[x, z]);
+                    Assert.AreEqual(2, tiles[x, z].alphamapLayers);
+                }
+                for (int i = 0; i < 2; i++)
+                {
+                    CheckSavedEdge(tiles[0, i], tiles[1, i], true);
+                    CheckSavedEdge(tiles[i, 0], tiles[i, 1], false);
+                }
             }
             finally
             {
@@ -99,6 +112,23 @@ namespace MatPom.Landscape.Editor.Tests
                     AssetDatabase.DeleteAsset(temporaryScene);
                 }
             }
+        }
+
+        static void CheckSavedEdge(TerrainData a, TerrainData b, bool horizontal)
+        {
+            int n = a.heightmapResolution;
+            Assert.AreEqual(n, b.heightmapResolution);
+            var ha = a.GetHeights(horizontal ? n - 1 : 0, horizontal ? 0 : n - 1, horizontal ? 1 : n, horizontal ? n : 1);
+            var hb = b.GetHeights(0, 0, horizontal ? 1 : n, horizontal ? n : 1);
+            for (int i = 0; i < n; i++)
+                Assert.That(ha[horizontal ? i : 0, horizontal ? 0 : i], Is.EqualTo(hb[horizontal ? i : 0, horizontal ? 0 : i]).Within(0.00004f));
+            n = a.alphamapResolution;
+            Assert.AreEqual(n, b.alphamapResolution);
+            var wa = a.GetAlphamaps(horizontal ? n - 1 : 0, horizontal ? 0 : n - 1, horizontal ? 1 : n, horizontal ? n : 1);
+            var wb = b.GetAlphamaps(0, 0, horizontal ? 1 : n, horizontal ? n : 1);
+            for (int i = 0; i < n; i++) for (int layer = 0; layer < a.alphamapLayers; layer++)
+                Assert.That(wa[horizontal ? i : 0, horizontal ? 0 : i, layer],
+                    Is.EqualTo(wb[horizontal ? i : 0, horizontal ? 0 : i, layer]).Within(1f / 255f));
         }
 
         [Test]

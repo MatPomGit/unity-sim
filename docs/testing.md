@@ -4,15 +4,15 @@
 
 `powershell -NoProfile -File .\studio.ps1 -Action EditTests` uruchamia testy EditMode Studio i ośmiu osadzonych pakietów; wymaga raportu NUnit XML z co najmniej jednym zaliczonym testem w każdym zestawie, bez błędów i pominiętych testów. Raport musi obejmować wszystkie dziewięć wymaganych assembly.
 
-PrepareModels: weryfikacja rzeczywistego importu prostego OBJ lub FBX oraz powtórzenie bez naruszenia źródła, ze sprawdzeniem intake.json i skali.
+PrepareModels: pięć autorskich dekoracyjnych OBJ o różnej liczbie boków (test EditMode), SHA-256 źródła/prefabu/raportu, zachowanie starej rewizji, odrzucenie zmienionego raportu i brakującej sumy. Własny legalny FBX i ocena materiału, osi oraz skali na Windows pozostają do odbioru.
 
-GenerateLandscape: odbiór obejmuje rzeczywiste utworzenie sceny z domyślnym presetem oraz własnym assetem, sprawdzenie rezultatów i braku nadpisania.
+GenerateLandscape: test sceny demonstracyjnej porównuje zapisane cztery kafle (wspólne krawędzie wysokości i warstw barwy). Odbiór własnego presetu oraz jakości cieni, LOD i odbić na GPU pozostaje osobny.
 
 GenerateVfx: odbiór obejmuje czysty import, odtwarzanie efektów i zapis próbnych obrazów w URP z domyślną i własną konfiguracją.
 
 PrepareCharacters: import rzeczywistego humanoidalnego modelu i klipu, kontrola stanu Avatar, katalogu i ponownego przygotowania.
 
-GenerateMaterials: odbiór obejmuje czysty import, domyślną paletę i własny preset z teksturami, weryfikację materiałów oraz renderowanej sceny.
+GenerateMaterials: testy palety, rzeczywistego PNG sRGB/linear i odrzucenia błędnych slotów bez zmiany importu. Odbiór własnych map i wyglądu sceny na GPU pozostaje osobny.
 
 Na świeżym klonie inicjalizacja zapisuje nienazwaną scenę w lokalnym ignorowanym `Assets/GeneratedStudio/BootstrapContext*.unity`; nie nadpisuje istniejących scen. W trybie interaktywnym niezapisane zmiany wymagają zapisu przez autora. Weryfikacja MaterialStudy używa sceny podglądu. Jeśli nowa scena nie może zostać aktywowana, Bootstrap zapisuje i ponownie otwiera tymczasowy plik lokalny przed generowaniem; usuwa wyłącznie swój plik roboczy po zamknięciu.
 

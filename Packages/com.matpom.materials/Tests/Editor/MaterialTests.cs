@@ -53,6 +53,53 @@ namespace MatPom.Materials.Editor.Tests
         }
 
         [Test]
+        public void ColorAndDataSlotsUseOnlyMatchingImportSpace()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader || !shader.isSupported) Assert.Ignore("Graphics-capable URP required.");
+            string path = "Assets/MaterialColorSpace-" + System.Guid.NewGuid().ToString("N") + ".png";
+            var preset = ScriptableObject.CreateInstance<MaterialPreset>();
+            var pixels = new Texture2D(4, 4);
+            Material color = null, data = null;
+            try
+            {
+                File.WriteAllBytes(path, pixels.EncodeToPNG());
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
+                importer.SaveAndReimport();
+                preset.baseMap = preset.metallicGlossMap = preset.occlusionMap = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                string hash = AssetDatabase.GetAssetDependencyHash(path).ToString();
+                color = MaterialBuilder.CreateMaterial(preset);
+                Assert.AreEqual(preset.baseMap, color.GetTexture("_BaseMap"));
+                Assert.IsFalse(color.IsKeywordEnabled("_METALLICSPECGLOSSMAP"));
+                Assert.IsFalse(color.IsKeywordEnabled("_OCCLUSIONMAP"));
+                Assert.AreEqual(hash, AssetDatabase.GetAssetDependencyHash(path).ToString());
+
+                importer.sRGBTexture = false;
+                importer.SaveAndReimport();
+                preset.baseMap = preset.metallicGlossMap = preset.occlusionMap = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                hash = AssetDatabase.GetAssetDependencyHash(path).ToString();
+                data = MaterialBuilder.CreateMaterial(preset);
+                Assert.AreNotEqual(preset.baseMap, data.GetTexture("_BaseMap"));
+                Assert.AreEqual(preset.metallicGlossMap, data.GetTexture("_MetallicGlossMap"));
+                Assert.AreEqual(preset.occlusionMap, data.GetTexture("_OcclusionMap"));
+                Assert.IsTrue(data.IsKeywordEnabled("_METALLICSPECGLOSSMAP"));
+                Assert.IsTrue(data.IsKeywordEnabled("_OCCLUSIONMAP"));
+                Assert.AreEqual(hash, AssetDatabase.GetAssetDependencyHash(path).ToString());
+            }
+            finally
+            {
+                if (color) Object.DestroyImmediate(color);
+                if (data) Object.DestroyImmediate(data);
+                Object.DestroyImmediate(pixels);
+                Object.DestroyImmediate(preset);
+                AssetDatabase.DeleteAsset(path);
+            }
+        }
+
+        [Test]
         public void DemoProducesReusableDeterministicMaterialsWithoutOverwrite()
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");

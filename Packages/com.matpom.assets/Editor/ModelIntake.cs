@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -18,9 +20,9 @@ namespace MatPom.Assets.Editor
         [Serializable]
         public sealed class Report
         {
-            public int schema = 1;
+            public int schema = 2;
             public string sourcePath, sourceGuid, dependencyHash, suggestedCategory;
-            public string prefabPath, prefabDependencyHash;
+            public string prefabPath, prefabDependencyHash, sourceSha256, prefabSha256;
             public int renderers, meshes, clips, lodGroups, missingMaterials;
             public long triangleIndices;
             public float configuredScale;
@@ -78,7 +80,7 @@ namespace MatPom.Assets.Editor
             Prepare(source);
             var guid = AssetDatabase.AssetPathToGUID(source);
             var hash = AssetDatabase.GetAssetDependencyHash(source).ToString();
-            return Output + "/" + guid + "/" + hash + "/Model.prefab";
+            return VersionFolder(guid, hash) + "/Model.prefab";
         }
 
         public static string[] FindModels(IEnumerable<string> paths)
@@ -128,6 +130,29 @@ namespace MatPom.Assets.Editor
             return clips > 0 ? "ANIMATED" : "STATIC_CANDIDATE";
         }
 
+        // Preserve schema-1 output, even for an unchanged model. New reports use a separate revision.
+        static string VersionFolder(string guid, string hash) => Output + "/" + guid + "/" + hash + "-v2";
+
+        static string HashBytes(byte[] bytes)
+        {
+            using var sha = SHA256.Create();
+            return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+        }
+
+        static string HashFile(string path)
+        {
+            using var stream = File.OpenRead(path);
+            using var sha = SHA256.Create();
+            return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+        }
+
+        static void WriteNew(string path, string value)
+        {
+            using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+            using var writer = new StreamWriter(stream);
+            writer.WriteLine(value);
+        }
+
         public static bool Prepare(string sourcePath)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode ||
@@ -139,17 +164,23 @@ namespace MatPom.Assets.Editor
             string guid = AssetDatabase.AssetPathToGUID(sourcePath);
             string hash = AssetDatabase.GetAssetDependencyHash(sourcePath).ToString();
             if (string.IsNullOrEmpty(guid)) throw new InvalidDataException("Model has no asset GUID.");
-            string folder = Output + "/" + guid + "/" + hash;
+            string sourceSha = HashFile(sourcePath);
+            string folder = VersionFolder(guid, hash);
             string prefabPath = folder + "/Model.prefab";
             string reportPath = folder + "/intake.json";
-            bool prefabExists = File.Exists(prefabPath), reportExists = File.Exists(reportPath);
-            if (prefabExists || reportExists)
+            string checksumPath = folder + "/intake.sha256.txt";
+            bool prefabExists = File.Exists(prefabPath), reportExists = File.Exists(reportPath), checksumExists = File.Exists(checksumPath);
+            if (prefabExists || reportExists || checksumExists)
             {
-                if (prefabExists && reportExists &&
+                if (prefabExists && reportExists && checksumExists &&
                     AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null)
                 {
-                    var existing = JsonUtility.FromJson<Report>(File.ReadAllText(reportPath));
-                    if (existing != null && existing.schema == 1 && existing.sourceGuid == guid &&
+                    var snapshot = File.ReadAllBytes(reportPath);
+                    if (HashBytes(snapshot) != File.ReadAllText(checksumPath).Trim())
+                        throw new IOException("Modified intake report; inspect without overwriting: " + folder);
+                    var existing = JsonUtility.FromJson<Report>(Encoding.UTF8.GetString(snapshot));
+                    if (existing != null && existing.schema == 2 && existing.sourceGuid == guid &&
+                        existing.sourceSha256 == sourceSha && existing.prefabSha256 == HashFile(prefabPath) &&
                         existing.dependencyHash == hash && existing.prefabPath == prefabPath &&
                         !string.IsNullOrEmpty(existing.prefabDependencyHash) &&
                         existing.prefabDependencyHash == AssetDatabase.GetAssetDependencyHash(prefabPath).ToString())
@@ -172,15 +203,19 @@ namespace MatPom.Assets.Editor
                 if (report.renderers == 0)
                     throw new InvalidDataException("Model has no renderers; no prefab created.");
                 EnsureFolder(folder);
-                if (File.Exists(prefabPath) || File.Exists(reportPath))
+                if (File.Exists(prefabPath) || File.Exists(reportPath) || File.Exists(checksumPath))
                     throw new IOException("Output appeared while preparing the model.");
                 if (!PrefabUtility.SaveAsPrefabAsset(root, prefabPath))
                     throw new IOException("Cannot save wrapper prefab.");
+                if (HashFile(sourcePath) != sourceSha || AssetDatabase.GetAssetDependencyHash(sourcePath).ToString() != hash)
+                    throw new IOException("Source changed during intake; inspect the partial output.");
+                report.sourceSha256 = sourceSha;
+                report.prefabSha256 = HashFile(prefabPath);
                 report.prefabDependencyHash = AssetDatabase.GetAssetDependencyHash(prefabPath).ToString();
-                using (var stream = new FileStream(reportPath, FileMode.CreateNew, FileAccess.Write))
-                using (var writer = new StreamWriter(stream))
-                    writer.WriteLine(JsonUtility.ToJson(report, true));
+                WriteNew(reportPath, JsonUtility.ToJson(report, true));
+                WriteNew(checksumPath, HashFile(reportPath));
                 AssetDatabase.ImportAsset(reportPath);
+                AssetDatabase.ImportAsset(checksumPath);
                 return true;
             }
             finally

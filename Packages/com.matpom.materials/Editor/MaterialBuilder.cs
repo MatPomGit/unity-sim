@@ -41,7 +41,7 @@ namespace MatPom.Materials.Editor
                 if (!map) return;
                 var importer = Importer(map);
                 if ((importer ? importer.sRGBTexture : map.isDataSRGB) != color)
-                    warnings.Add(slot + ": expected " + (color ? "sRGB color" : "linear data") + "; source not modified.");
+                    warnings.Add(slot + ": expected " + (color ? "sRGB color" : "linear data") + "; omitted, source not modified.");
                 if (importer && importer.textureType == TextureImporterType.NormalMap)
                     warnings.Add(slot + ": a normal-map texture is not valid for this color/data slot; omitted.");
             }
@@ -58,8 +58,13 @@ namespace MatPom.Materials.Editor
             return warnings.ToArray();
         }
 
-        static bool OrdinaryMap(Texture2D texture)
-            => texture && (!Importer(texture) || Importer(texture).textureType != TextureImporterType.NormalMap);
+        static bool OrdinaryMap(Texture2D texture, bool color)
+        {
+            if (!texture) return false;
+            var importer = Importer(texture);
+            return importer ? importer.textureType != TextureImporterType.NormalMap && importer.sRGBTexture == color
+                : texture.isDataSRGB == color;
+        }
 
         public static Material CreateMaterial(MaterialPreset p)
         {
@@ -95,8 +100,8 @@ namespace MatPom.Materials.Editor
                 material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
                 material.DisableKeyword("_SPECULAR_SETUP");
                 material.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
-                if (OrdinaryMap(p.baseMap)) material.SetTexture("_BaseMap", p.baseMap);
-                if (OrdinaryMap(p.metallicGlossMap))
+                if (OrdinaryMap(p.baseMap, true)) material.SetTexture("_BaseMap", p.baseMap);
+                if (OrdinaryMap(p.metallicGlossMap, false))
                 {
                     material.SetTexture("_MetallicGlossMap", p.metallicGlossMap);
                     material.EnableKeyword("_METALLICSPECGLOSSMAP");
@@ -107,13 +112,13 @@ namespace MatPom.Materials.Editor
                     material.SetFloat("_BumpScale", p.normalStrength);
                     material.EnableKeyword("_NORMALMAP");
                 }
-                if (OrdinaryMap(p.occlusionMap))
+                if (OrdinaryMap(p.occlusionMap, false))
                 {
                     material.SetTexture("_OcclusionMap", p.occlusionMap);
                     material.SetFloat("_OcclusionStrength", p.occlusionStrength);
                     material.EnableKeyword("_OCCLUSIONMAP");
                 }
-                if (OrdinaryMap(p.emissionMap)) material.SetTexture("_EmissionMap", p.emissionMap);
+                if (OrdinaryMap(p.emissionMap, true)) material.SetTexture("_EmissionMap", p.emissionMap);
                 material.SetColor("_EmissionColor", p.emissionColor);
                 if (p.emissionColor.maxColorComponent > 0) material.EnableKeyword("_EMISSION");
                 foreach (string warning in TextureWarnings(p)) Debug.LogWarning("[Materials] " + warning);

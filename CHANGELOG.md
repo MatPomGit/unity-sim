@@ -4,6 +4,8 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 
 ## Unreleased
 
+* Import modeli schema 2: kontrola SHA-256 niezmienności źródła, prefabu i raportu, osobna rewizja bez nadpisywania. Sloty tekstur stosują właściwą przestrzeń barwną; test zapisanych dekoracyjnych kafli obejmuje również warstwy podłoża.
+
 * Montaż wielu zweryfikowanych klipów PNG w jednym lokalnym przebiegu FFmpeg, z manifestem kolejności i SHA-256. Dotychczasowe kodowanie pojedynczego ujęcia pozostaje dostępne; brak nadpisywania i ponownej kompresji istniejącego MP4.
 
 * Kandydat 1.1.0: osadzono osiem pakietów UPM w Studio, zachowując API, GUID, testy i licencje. Jedna ścieżka rozwoju bez aktualizacji Git pinów.

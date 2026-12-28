@@ -30,7 +30,7 @@ namespace MatPom.Assets.Editor.Tests
                 AssetDatabase.ImportAsset(source, ImportAssetOptions.ForceSynchronousImport);
                 guid = AssetDatabase.AssetPathToGUID(source);
                 string hash = AssetDatabase.GetAssetDependencyHash(source).ToString();
-                string output = ModelIntake.Output + "/" + guid + "/" + hash;
+                string output = ModelIntake.Output + "/" + guid + "/" + hash + "-v2";
                 Assert.IsTrue(ModelIntake.Prepare(source));
                 Assert.IsFalse(ModelIntake.Prepare(source));
                 Assert.AreEqual(geometry, File.ReadAllText(source));
@@ -42,12 +42,68 @@ namespace MatPom.Assets.Editor.Tests
                 var report = JsonUtility.FromJson<ModelIntake.Report>(File.ReadAllText(output + "/intake.json"));
                 Assert.AreEqual(guid, report.sourceGuid);
                 Assert.AreEqual(AssetDatabase.GetAssetDependencyHash(output + "/Model.prefab").ToString(), report.prefabDependencyHash);
-                report.prefabDependencyHash = "mismatch";
+                Assert.AreEqual(2, report.schema);
+                Assert.AreEqual(64, report.sourceSha256.Length);
+                Assert.AreEqual(64, report.prefabSha256.Length);
+                Assert.IsTrue(File.Exists(output + "/intake.sha256.txt"));
+                // A seemingly irrelevant edit must still be detected.
+                report.warnings = new[] { "changed" };
                 File.WriteAllText(output + "/intake.json", JsonUtility.ToJson(report));
                 Assert.Throws<IOException>(() => ModelIntake.Prepare(source));
                 Assert.AreEqual("STATIC_CANDIDATE", report.suggestedCategory);
                 Assert.Greater(report.renderers, 0);
                 Assert.AreEqual(3L, report.triangleIndices);
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(guid)) AssetDatabase.DeleteAsset(ModelIntake.Output + "/" + guid);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        // Original neutral planar ornaments: distinct polygon side counts, no external assets.
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(8)]
+        public void OriginalOrnamentIntakePreservesSourceAndLegacyRevision(int sides)
+        {
+            string folder = "Assets/ModelIntakeTest-" + Guid.NewGuid().ToString("N");
+            string source = folder + "/ornament.obj";
+            string guid = null;
+            AssetDatabase.CreateFolder("Assets", Path.GetFileName(folder));
+            try
+            {
+                var geometry = new System.Text.StringBuilder("o Ornament\n");
+                for (int i = 0; i < sides; i++)
+                {
+                    double angle = 2 * Math.PI * i / sides;
+                    geometry.AppendFormat(System.Globalization.CultureInfo.InvariantCulture,
+                        "v {0:F6} {1:F6} 0\n", Math.Cos(angle), Math.Sin(angle));
+                }
+                for (int i = 2; i < sides; i++) geometry.Append($"f 1 {i} {i + 1}\n");
+                File.WriteAllText(source, geometry.ToString());
+                byte[] original = File.ReadAllBytes(source);
+                AssetDatabase.ImportAsset(source, ImportAssetOptions.ForceSynchronousImport);
+                guid = AssetDatabase.AssetPathToGUID(source);
+                string hash = AssetDatabase.GetAssetDependencyHash(source).ToString();
+                string legacy = ModelIntake.Output + "/" + guid + "/" + hash;
+                Directory.CreateDirectory(legacy);
+                File.WriteAllText(legacy + "/intake.json", "legacy evidence");
+                AssetDatabase.Refresh();
+                Assert.IsTrue(ModelIntake.Prepare(source));
+                Assert.IsFalse(ModelIntake.Prepare(source));
+                string result = legacy + "-v2";
+                var report = JsonUtility.FromJson<ModelIntake.Report>(File.ReadAllText(result + "/intake.json"));
+                Assert.AreEqual(3L * (sides - 2), report.triangleIndices);
+                Assert.Greater(report.boundsSize.x, 0f);
+                Assert.Greater(report.boundsSize.y, 0f);
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
+                Assert.AreEqual("legacy evidence", File.ReadAllText(legacy + "/intake.json"));
+                File.Delete(result + "/intake.sha256.txt");
+                Assert.Throws<IOException>(() => ModelIntake.Prepare(source));
+                Assert.IsTrue(File.Exists(result + "/Model.prefab"));
             }
             finally
             {
