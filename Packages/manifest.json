@@ -1,7 +1,9 @@
 {
   "dependencies": {
+    "com.unity.feature.worldbuilding": "1.0.1",
+    "com.unity.recorder": "5.1.8",
     "com.unity.render-pipelines.universal": "17.7.0",
-    "com.unity.recorder": "5.1.8"
+    "com.unity.splines": "2.9.2"
   },
   "enableLockFile": true,
   "testables": [
