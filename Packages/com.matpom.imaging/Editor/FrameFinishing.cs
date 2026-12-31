@@ -21,8 +21,11 @@ namespace MatPom.Imaging.Editor
         internal static string Hash(byte[] bytes)
         {
             using var sha = SHA256.Create();
-            return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+            return Hash(sha, bytes);
         }
+
+        static string Hash(SHA256 sha, byte[] bytes)
+            => BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
 
         internal static string HashFile(string path)
         {
@@ -63,31 +66,31 @@ namespace MatPom.Imaging.Editor
             Directory.CreateDirectory(destination);
             try
             {
-                for (int i = 0; i < input.frames; i++)
+                using var sha = SHA256.Create();
+                var original = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                var result = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                try
                 {
-                    if (cancel?.Invoke(i, input.frames) == true) throw new OperationCanceledException();
-                    string name = "frame_" + i.ToString("0000", CultureInfo.InvariantCulture) + ".png";
-                    var original = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                    Texture2D result = null;
-                    try
+                    for (int i = 0; i < input.frames; i++)
                     {
+                        if (cancel?.Invoke(i, input.frames) == true) throw new OperationCanceledException();
+                        string name = "frame_" + i.ToString("0000", CultureInfo.InvariantCulture) + ".png";
                         byte[] bytes = File.ReadAllBytes(Path.Combine(source, name));
-                        if (Hash(bytes) != input.hashes[i] || !original.LoadImage(bytes) || original.width != input.width || original.height != input.height)
+                        if (Hash(sha, bytes) != input.hashes[i] || !original.LoadImage(bytes) || original.width != input.width || original.height != input.height)
                             throw new InvalidDataException("Source frame changed: " + name);
                         Color32[] pixels = transform(original.GetPixels32(), input.width, input.height);
                         if (pixels == null || pixels.Length != width * height) throw new InvalidDataException("Invalid output dimensions.");
-                        result = new Texture2D(width, height, TextureFormat.RGBA32, false);
                         result.SetPixels32(pixels);
                         result.Apply(false);
                         using var output = new FileStream(Path.Combine(destination, name), FileMode.CreateNew, FileAccess.Write);
                         byte[] encoded = result.EncodeToPNG();
                         output.Write(encoded, 0, encoded.Length);
                     }
-                    finally
-                    {
-                        if (result) UnityEngine.Object.DestroyImmediate(result);
-                        UnityEngine.Object.DestroyImmediate(original);
-                    }
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(result);
+                    UnityEngine.Object.DestroyImmediate(original);
                 }
                 confirmModel?.Invoke();
                 if (HashFile(receipt) != info.sourceReceiptSha256 || !FrameSequence.Verify(source, input.fingerprint, input.frames, input.width, input.height, input.fps))
@@ -110,11 +113,17 @@ namespace MatPom.Imaging.Editor
             catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is InvalidDataException || ex is UnauthorizedAccessException) { return false; }
         }
 
+        static byte GradeChannel(float luma, byte value, float saturation, float contrast)
+            => (byte)Mathf.Clamp(Mathf.RoundToInt((luma + (value - luma) * saturation - 127.5f) * contrast + 127.5f), 0, 255);
+
         static Color32 Grade(Color32 px, float saturation, float contrast)
         {
             float luma = 0.2126f * px.r + 0.7152f * px.g + 0.0722f * px.b;
-            byte Channel(byte value) => (byte)Mathf.Clamp(Mathf.RoundToInt((luma + (value - luma) * saturation - 127.5f) * contrast + 127.5f), 0, 255);
-            return new Color32(Channel(px.r), Channel(px.g), Channel(px.b), px.a);
+            return new Color32(
+                GradeChannel(luma, px.r, saturation, contrast),
+                GradeChannel(luma, px.g, saturation, contrast),
+                GradeChannel(luma, px.b, saturation, contrast),
+                px.a);
         }
     }
 }

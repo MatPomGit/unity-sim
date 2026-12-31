@@ -228,15 +228,25 @@ namespace MatPom.Assets.Editor
         static Report Inspect(string path, string prefab, string guid, string hash, ModelImporter importer, GameObject root)
         {
             var renderers = root.GetComponentsInChildren<Renderer>(true);
-            var meshAssets = root.GetComponentsInChildren<MeshFilter>(true).Select(x => x.sharedMesh)
-                .Concat(root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(x => x.sharedMesh))
-                .Where(x => x != null).Distinct().ToArray();
+            var meshAssets = new HashSet<Mesh>();
+            var bounds = renderers.Length == 0 ? new Bounds() : renderers[0].bounds;
+            int missing = 0;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var renderer = renderers[i];
+                if (i > 0) bounds.Encapsulate(renderer.bounds);
+                var materials = renderer.sharedMaterials;
+                for (int m = 0; m < materials.Length; m++)
+                    if (materials[m] == null) missing++;
+                if (renderer is SkinnedMeshRenderer skinned && skinned.sharedMesh != null)
+                    meshAssets.Add(skinned.sharedMesh);
+            }
+            var filters = root.GetComponentsInChildren<MeshFilter>(true);
+            for (int i = 0; i < filters.Length; i++)
+                if (filters[i].sharedMesh != null) meshAssets.Add(filters[i].sharedMesh);
             var clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
                 .Where(x => !x.name.StartsWith("__preview__", StringComparison.Ordinal)).ToArray();
             var warnings = new List<string> { "Verify physical scale, forward axis, pivots, licensing and visual appearance." };
-            var bounds = renderers.Length == 0 ? new Bounds() : renderers[0].bounds;
-            foreach (var renderer in renderers.Skip(1)) bounds.Encapsulate(renderer.bounds);
-            int missing = renderers.Sum(x => x.sharedMaterials.Count(m => m == null));
             if (missing > 0) warnings.Add("Missing material references.");
             int lods = root.GetComponentsInChildren<LODGroup>(true).Length;
             if (lods == 0) warnings.Add("No authored LODGroup; review distant-shot performance.");
@@ -249,7 +259,7 @@ namespace MatPom.Assets.Editor
             {
                 sourcePath = path, sourceGuid = guid, dependencyHash = hash, prefabPath = prefab,
                 suggestedCategory = SuggestCategory(renderers.Length, clips.Length),
-                renderers = renderers.Length, meshes = meshAssets.Length, clips = clips.Length,
+                renderers = renderers.Length, meshes = meshAssets.Count, clips = clips.Length,
                 lodGroups = lods, missingMaterials = missing, triangleIndices = indices,
                 configuredScale = importer.globalScale, usesFileScale = importer.useFileScale,
                 boundsCenter = bounds.center, boundsSize = bounds.size,

@@ -26,13 +26,10 @@ namespace MatPom.Cinematic.Editor
         }
 
         const string ReceiptName = "receipt.json";
+        static readonly Regex FrameNameRegex = new Regex(@"^frame_([0-9]+)\.png$", RegexOptions.Compiled);
 
-        static string Hash(string path)
-        {
-            using var stream = File.OpenRead(path);
-            using var sha = SHA256.Create();
-            return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
-        }
+        static string HashBytes(SHA256 sha, byte[] bytes)
+            => BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
 
         static int ReadInt(byte[] b, int offset)
             => (b[offset] << 24) | (b[offset + 1] << 16) | (b[offset + 2] << 8) | b[offset + 3];
@@ -40,10 +37,11 @@ namespace MatPom.Cinematic.Editor
         static Frame[] Inspect(string directory, int frames, int width, int height)
         {
             var numbered = new SortedDictionary<int, Frame>();
+            using var sha = SHA256.Create();
             foreach (var path in Directory.GetFiles(directory, "*.png"))
             {
                 var name = Path.GetFileName(path);
-                var match = Regex.Match(name, @"^frame_([0-9]+)\.png$");
+                var match = FrameNameRegex.Match(name);
                 if (!match.Success || !int.TryParse(match.Groups[1].Value, out var index) || name != $"frame_{index:0000}.png")
                     throw new InvalidDataException("Unexpected PNG name: " + name);
                 // Decode with Unity, not just a header: reject unreadable images.
@@ -55,7 +53,7 @@ namespace MatPom.Cinematic.Editor
                         bytes[3] != 71 || ReadInt(bytes, 16) != width || ReadInt(bytes, 20) != height ||
                         !texture.LoadImage(bytes, true) || texture.width != width || texture.height != height)
                         throw new InvalidDataException("Invalid PNG or resolution: " + name);
-                    numbered.Add(index, new Frame { name = name, sha256 = Hash(path), bytes = bytes.LongLength });
+                    numbered.Add(index, new Frame { name = name, sha256 = HashBytes(sha, bytes), bytes = bytes.LongLength });
                 }
                 finally { UnityEngine.Object.DestroyImmediate(texture); }
             }

@@ -46,8 +46,10 @@ namespace MatPom.Vehicles
                 if (wheel == null || !wheel.pivot || wheel.pivot == visualRoot ||
                     !wheel.pivot.IsChildOf(visualRoot) || !seenWheels.Add(wheel.pivot) ||
                     !RouteSampler.IsFinite(wheel.radius) || wheel.radius < 0.001f ||
-                    !RouteSampler.IsFinite(wheel.localAxis) || !RouteSampler.IsFinite(wheel.restLocalEuler) ||
-                    !RouteSampler.IsFinite(wheel.localAxis.sqrMagnitude) || wheel.localAxis.sqrMagnitude < 0.0001f ||
+                    !RouteSampler.IsFinite(wheel.localAxis) || !RouteSampler.IsFinite(wheel.restLocalEuler))
+                    return false;
+                float axisSqr = wheel.localAxis.sqrMagnitude;
+                if (!RouteSampler.IsFinite(axisSqr) || axisSqr < 0.0001f ||
                     !RouteSampler.IsFinite(sample.distance / wheel.radius * Mathf.Rad2Deg))
                     return false;
             }
@@ -56,8 +58,9 @@ namespace MatPom.Vehicles
             foreach (var wheel in wheels)
             {
                 float angle = (sample.distance / wheel.radius * Mathf.Rad2Deg) % 360f;
+                float invAxisLen = 1f / Mathf.Sqrt(wheel.localAxis.sqrMagnitude);
                 wheel.pivot.localRotation = Quaternion.Euler(wheel.restLocalEuler) *
-                    Quaternion.AngleAxis(angle, wheel.localAxis.normalized);
+                    Quaternion.AngleAxis(angle, wheel.localAxis * invAxisLen);
             }
             return true;
         }
