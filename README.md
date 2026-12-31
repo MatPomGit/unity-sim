@@ -29,7 +29,10 @@ powershell -NoProfile -File .\studio.ps1 -Action Open
 * `NewWorkspace` — generuje osobny zestaw; `Initialize` — inicjalizuje wyłącznie bazę.
 * `Test` — przygotowuje workspace, zapisuje lokalny dowód pierwszego przygotowania i sprawdza jego zgodność przed i po ponowieniu, weryfikuje lockfile i uruchamia testy `EditMode`. GPU/Recorder odbieraj osobno.
 * `EditTests` — uruchamia testy NUnit `EditMode` Studio i osadzonych pakietów i wymaga niepustego raportu XML.
+* `PlayTests` — uruchamia testy NUnit `PlayMode` (`UnityStudio.Tests.PlayMode`) w trybie batchmode i weryfikuje raport XML.
+* `Execute` — uruchamia dowolną statyczną metodę C# w trybie batchmode Unity CLI (`-ExecuteMethod Namespace.Type.Method`, opcjonalnie `-UnityArgs` i `-NoGraphics`) z limitem czasu oraz raportem `.log`/`.json` w `outputs/`.
 * `-UnityEditorPath` — pozwala wskazać inną lokalizację tej samej wersji Editora.
+* `-NoGraphics` — dodaje `-nographics` dla zadań headless (niedozwolone dla `Open`, `RenderPreview`, `RenderReview`, `RenderFilm` i wzajemnie wykluczające się z `-ForceD3D11`).
 * Artefakty lokalne: nagrania w `renders/`, logi w `outputs/`.
 
 Po pierwszym rzeczywistym imporcie zatwierdź przez `PR` plik lock (`Packages/packages-lock.json`), metadane `.meta` oraz niezbędne ustawienia projektu. Nie commituj katalogów cache (`Library/`, `Temp/`) ani gotowych nagrań.
