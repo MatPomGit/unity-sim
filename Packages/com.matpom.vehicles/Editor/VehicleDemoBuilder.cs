@@ -111,8 +111,8 @@ namespace MatPom.Vehicles.Editor
 
         private static Material MaterialAsset(string folder, string name, Color color)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            if (!shader) throw new InvalidOperationException("No compatible Lit shader.");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) throw new InvalidOperationException("URP Lit shader is missing.");
             var material = new Material(shader) { name = name, color = color };
             AssetDatabase.CreateAsset(material, folder + "/" + name + ".mat");
             return material;

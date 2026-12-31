@@ -126,22 +126,32 @@ namespace MatPom.Cinematic.Editor
             }
         }
 
-        static string Fingerprint(RenderQueue queue, RenderShot shot)
+        static string EnvironmentFingerprint()
         {
-            // Changes to the scene and referenced assets, queue, profiles, or project settings invalidate resume.
+            // Shared project and package state across shots in one queue pass.
             var settingsPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "ProjectSettings"));
             var settings = string.Join("|", Directory.GetFiles(settingsPath, "*.asset").OrderBy(x => x)
                 .Select(x => Hash128.Compute(File.ReadAllText(x)).ToString()));
             var manifest = File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Packages", "manifest.json")));
             var lockPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Packages", "packages-lock.json"));
-            return Hash128.Compute(Application.unityVersion + "|" + SystemInfo.graphicsDeviceType + "|" +
+            return Application.unityVersion + "|" + SystemInfo.graphicsDeviceType + "|" +
                 SystemInfo.graphicsDeviceName + "|" + SystemInfo.graphicsDeviceVersion + "|" +
                 SystemInfo.operatingSystem + "|" + settings + "|" + manifest + "|" +
                 (File.Exists(lockPath) ? File.ReadAllText(lockPath) : "") + "|" +
-                EmbeddedSourceFingerprint(Path.GetDirectoryName(lockPath)) + "|" +
-                AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(shot.scene)) + "|" +
-                AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(queue.profiles)) + "|" +
-                shot.id + "|" + AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(shot.scene)) + "|" +
+                EmbeddedSourceFingerprint(Path.GetDirectoryName(lockPath)) + "|";
+        }
+
+        static string Fingerprint(RenderQueue queue, RenderShot shot)
+            => Fingerprint(EnvironmentFingerprint(), AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(queue.profiles)).ToString(), shot);
+
+        static string Fingerprint(string environmentPrefix, string profileHash, RenderShot shot)
+        {
+            // Preserve exact field ordering so existing shot receipts remain resumable.
+            string scenePath = AssetDatabase.GetAssetPath(shot.scene);
+            return Hash128.Compute(environmentPrefix +
+                AssetDatabase.GetAssetDependencyHash(scenePath) + "|" +
+                profileHash + "|" +
+                shot.id + "|" + AssetDatabase.AssetPathToGUID(scenePath) + "|" +
                 shot.mode + "|" + shot.frames + "|" + shot.fps + "|" + shot.width + "|" + shot.height +
                 "|" + shot.warmupFrames + "|recorder-5.1.8|v2").ToString();
         }
@@ -152,10 +162,12 @@ namespace MatPom.Cinematic.Editor
             try
             {
                 var queue = CurrentQueue();
+                string envPrefix = Index < queue.shots.Length ? EnvironmentFingerprint() : null;
+                string profileHash = Index < queue.shots.Length ? AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(queue.profiles)).ToString() : null;
                 while (Index < queue.shots.Length)
                 {
                     var shot = queue.shots[Index];
-                    var fingerprint = Fingerprint(queue, shot);
+                    var fingerprint = Fingerprint(envPrefix, profileHash, shot);
                     var root = Path.Combine(OutputRoot, AssetDatabase.AssetPathToGUID(Get("queue")), shot.id, fingerprint);
                     Directory.CreateDirectory(root);
                     if (Directory.GetDirectories(root, "attempt-*").Any(dir =>
