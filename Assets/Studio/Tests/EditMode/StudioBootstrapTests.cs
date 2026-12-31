@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using MatPom.Studio.Editor;
 using NUnit.Framework;
 using UnityEngine;
@@ -97,6 +98,50 @@ namespace UnityStudio.Tests.EditMode
                 UnityEngine.Object.DestroyImmediate(pipeline);
                 UnityEngine.Object.DestroyImmediate(renderer);
             }
+        }
+
+        [Test]
+        public void WorkspaceRevisionIsCheckedBeforeLoadingAssets()
+        {
+            // Use the same missing scene in both cases to isolate the revision check.
+            var method = typeof(StudioWorkspace).GetMethod("ValidatePaths",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.That(method, Is.Not.Null);
+            var validate = (Action<StudioWorkspace.Workspace, string>)Delegate.CreateDelegate(
+                typeof(Action<StudioWorkspace.Workspace, string>), method);
+            var workspace = new StudioWorkspace.Workspace {
+                packageFingerprint = "current",
+                scene = StudioWorkspace.Root + "/" + Guid.NewGuid().ToString("N") + ".unity"
+            };
+
+            var stale = Assert.Throws<InvalidDataException>(() => validate(workspace, "other"));
+            Assert.That(stale.Message, Does.Contain("different package revision"));
+            var matching = Assert.Throws<InvalidDataException>(() => validate(workspace, "current"));
+            Assert.That(matching.Message, Does.Contain(workspace.scene));
+        }
+
+        [Test]
+        public void WorkspaceLookupSkipsStaleManifestsWithoutChangingThem()
+        {
+            if (!AssetDatabase.IsValidFolder(StudioWorkspace.Root))
+                AssetDatabase.CreateFolder("Assets", "GeneratedStudio");
+            string id = Guid.NewGuid().ToString("N");
+            string folder = StudioWorkspace.Root + "/" + id;
+            Assert.That(AssetDatabase.CreateFolder(StudioWorkspace.Root, id), Is.Not.Empty);
+            string manifest = folder + "/workspace.json";
+            var stale = new StudioWorkspace.Workspace {
+                packageFingerprint = "stale-test-revision",
+                scene = folder + "/GardenStudy.unity"
+            };
+            string contents = JsonUtility.ToJson(stale);
+            try
+            {
+                File.WriteAllText(manifest, contents);
+                var actual = StudioWorkspace.Existing();
+                Assert.That(actual == null || actual.scene != stale.scene, Is.True);
+                Assert.That(File.ReadAllText(manifest), Is.EqualTo(contents));
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
         }
 
         [Test]

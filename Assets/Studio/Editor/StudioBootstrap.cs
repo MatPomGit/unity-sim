@@ -404,11 +404,18 @@ namespace MatPom.Studio.Editor
         {
             if (QueueRunner.Running || EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Finish or stop the queue before changing scenes.");
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!ConfirmSavedScenes("opening the demo")) return;
+            EditorSceneManager.OpenScene(DemoPath);
+        }
+
+        // The confirmation dialog can permit "Don't Save". Never discard dirty scenes.
+        internal static bool ConfirmSavedScenes(string operation)
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
             for (int i = 0; i < SceneManager.sceneCount; i++)
                 if (SceneManager.GetSceneAt(i).isDirty)
-                    throw new InvalidOperationException("Save modified scenes before opening the demo.");
-            EditorSceneManager.OpenScene(DemoPath);
+                    throw new InvalidOperationException("Save modified scenes before " + operation + ".");
+            return true;
         }
 
         [MenuItem("Tools/Studio/Film Renderer Settings")]
