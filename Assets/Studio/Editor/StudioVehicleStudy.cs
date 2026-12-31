@@ -34,6 +34,64 @@ namespace MatPom.Studio.Editor
                 throw new IOException("Cannot create local Vehicle Study output root.");
         }
 
+        private static void CreatePavement(string folder)
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "Neutral pavement study";
+            ground.transform.position = new Vector3(8, -.02f, 7);
+            ground.transform.localScale = new Vector3(5, 1, 5);
+            UnityEngine.Object.DestroyImmediate(ground.GetComponent<Collider>());
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) throw new InvalidOperationException("URP Lit shader is missing.");
+            var material = new Material(shader) { color = new Color(.32f, .33f, .34f) };
+            AssetDatabase.CreateAsset(material, folder + "/Pavement.mat");
+            ground.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        private static void CreateFollowCameraAndLook(Transform anchor, string folder)
+        {
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 2f;
+            sun.transform.rotation = Quaternion.Euler(45f, -30f, 0f);
+            sun.shadows = LightShadows.Soft;
+            RenderSettings.sun = sun;
+            var camera = new GameObject("Follow camera").AddComponent<Camera>();
+            camera.tag = "MainCamera";
+            camera.transform.SetParent(anchor, false);
+            camera.transform.localPosition = new Vector3(5, 2.4f, -7);
+            camera.transform.localRotation = Quaternion.LookRotation(-camera.transform.localPosition, Vector3.up);
+            CameraOptics.ApplyLens(camera, LensLook.Film);
+            camera.allowHDR = true;
+            camera.allowMSAA = true;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            var volume = new GameObject("Studio look").AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = CameraOptics.CreateProfileCopy(
+                AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Studio/Settings/Look.asset"), folder + "/VehicleLook.asset", LensLook.Film);
+        }
+
+        private static void CreateDriveDirector(AnimationClip clip, Animator animator, string folder)
+        {
+            var shot = ScriptableObject.CreateInstance<StudioClipAsset>();
+            shot.clip = clip;
+            AssetDatabase.CreateAsset(shot, folder + "/DriveShot.asset");
+            var director = new GameObject("Authored drive").AddComponent<PlayableDirector>();
+            director.playOnAwake = false;
+            director.extrapolationMode = DirectorWrapMode.Hold;
+            director.playableAsset = shot;
+            director.SetGenericBinding(shot, animator);
+        }
+
+        private static void CreateStudyQueue(string scenePath, string folder, AnimationClip clip)
+        {
+            var queue = ScriptableObject.CreateInstance<CinematicRenderQueue>();
+            queue.profiles = AssetDatabase.LoadAssetAtPath<CinematicProfiles>("Assets/Studio/Settings/Profiles.asset");
+            queue.shots = new[] { new RenderShot { id = "vehicle-study", scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath),
+                mode = CinematicMode.Film, frames = Mathf.FloorToInt(clip.length * 24), width = 1920, height = 1080, fps = 24, warmupFrames = 8 } };
+            AssetDatabase.CreateAsset(queue, folder + "/VehicleQueue.asset");
+        }
+
         public static string Build()
         {
             if (QueueRunner.Running || EditorApplication.isPlayingOrWillChangePlaymode)
@@ -56,52 +114,13 @@ namespace MatPom.Studio.Editor
                 var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                 var anchor = root.transform.Find("Vehicle/CameraAnchor");
                 var animator = root.GetComponent<Animator>();
-                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(Path.GetDirectoryName(prefabPath).Replace('\\','/') + "/Drive.anim");
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(Path.GetDirectoryName(prefabPath).Replace('\\', '/') + "/Drive.anim");
                 if (!anchor || !animator || !clip) throw new InvalidDataException("Invalid vehicle art demo.");
-                var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                ground.name = "Neutral pavement study";
-                ground.transform.position = new Vector3(8, -.02f, 7);
-                ground.transform.localScale = new Vector3(5, 1, 5);
-                UnityEngine.Object.DestroyImmediate(ground.GetComponent<Collider>());
-                var shader = Shader.Find("Universal Render Pipeline/Lit");
-                if (!shader) throw new InvalidOperationException("URP Lit shader is missing.");
-                var material = new Material(shader) { color = new Color(.32f,.33f,.34f) };
-                AssetDatabase.CreateAsset(material, folder + "/Pavement.mat");
-                ground.GetComponent<Renderer>().sharedMaterial = material;
-                var sun = new GameObject("Sun").AddComponent<Light>();
-                sun.type = LightType.Directional;
-                sun.intensity = 2f;
-                sun.transform.rotation = Quaternion.Euler(45f,-30f,0f);
-                sun.shadows = LightShadows.Soft;
-                RenderSettings.sun = sun;
-                var camera = new GameObject("Follow camera").AddComponent<Camera>();
-                camera.tag = "MainCamera";
-                camera.transform.SetParent(anchor, false);
-                camera.transform.localPosition = new Vector3(5,2.4f,-7);
-                camera.transform.localRotation = Quaternion.LookRotation(-camera.transform.localPosition, Vector3.up);
-                CameraOptics.ApplyLens(camera, LensLook.Film);
-                camera.allowHDR = true;
-                camera.allowMSAA = true;
-                camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
-                var volume = new GameObject("Studio look").AddComponent<Volume>();
-                volume.isGlobal = true;
-                volume.sharedProfile = CameraOptics.CreateProfileCopy(
-                    AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Studio/Settings/Look.asset"), folder + "/VehicleLook.asset", LensLook.Film);
-                var shot = ScriptableObject.CreateInstance<StudioClipAsset>();
-                shot.clip = clip;
-                AssetDatabase.CreateAsset(shot, folder + "/DriveShot.asset");
-                var director = new GameObject("Authored drive").AddComponent<PlayableDirector>();
-                director.playOnAwake = false;
-                director.extrapolationMode = DirectorWrapMode.Hold;
-                director.playableAsset = shot;
-                director.SetGenericBinding(shot, animator);
+                CreatePavement(folder);
+                CreateFollowCameraAndLook(anchor, folder);
+                CreateDriveDirector(clip, animator, folder);
                 if (!EditorSceneManager.SaveScene(scene, path)) throw new IOException("Cannot save Vehicle Study.");
-                var queue = ScriptableObject.CreateInstance<CinematicRenderQueue>();
-                queue.profiles = AssetDatabase.LoadAssetAtPath<CinematicProfiles>("Assets/Studio/Settings/Profiles.asset");
-                queue.shots = new[] { new RenderShot { id = "vehicle-study", scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(path),
-                    mode = CinematicMode.Film, frames = Mathf.FloorToInt(clip.length * 24), width = 1920, height = 1080, fps = 24, warmupFrames = 8 } };
-                AssetDatabase.CreateAsset(queue, folder + "/VehicleQueue.asset");
-
+                CreateStudyQueue(path, folder, clip);
             }
             finally
             {

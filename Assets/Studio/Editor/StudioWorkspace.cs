@@ -285,6 +285,73 @@ namespace MatPom.Studio.Editor
         static T[] SceneComponents<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true)).ToArray();
 
+        static void IsolateTerrainData(Terrain[] terrain, string folder)
+        {
+            // Isolate height assets so the example can be sculpted without changing the landscape original.
+            var neighbors = terrain.Select(t => new[] { t.leftNeighbor, t.topNeighbor, t.rightNeighbor, t.bottomNeighbor }).ToArray();
+            for (int i = 0; i < terrain.Length; i++)
+            {
+                var copy = UnityEngine.Object.Instantiate(terrain[i].terrainData);
+                AssetDatabase.CreateAsset(copy, folder + $"/StudyTerrain-{i:00}.asset");
+                terrain[i].terrainData = copy;
+            }
+            for (int i = 0; i < terrain.Length; i++)
+                terrain[i].SetNeighbors(neighbors[i][0], neighbors[i][1], neighbors[i][2], neighbors[i][3]);
+        }
+
+        static float SampleCenterHeight(Terrain tile, Vector3 center)
+        {
+            float high = Ground(tile, center.x, center.z);
+            for (int x = -1; x <= 1; x++)
+                for (int z = -1; z <= 1; z++)
+                    high = Mathf.Max(high, Ground(tile, center.x + x, center.z + z));
+            return high;
+        }
+
+        static void SetupGestureDirector(AnimationClip clip, Animator animator, string folder)
+        {
+            var shot = ScriptableObject.CreateInstance<StudioClipAsset>();
+            shot.clip = clip;
+            AssetDatabase.CreateAsset(shot, folder + "/GestureShot.asset");
+            var director = new GameObject("Authored gesture").AddComponent<PlayableDirector>();
+            director.playOnAwake = false;
+            director.extrapolationMode = DirectorWrapMode.Hold;
+            director.playableAsset = shot;
+            director.SetGenericBinding(shot, animator);
+        }
+
+        static void ClearForegroundVegetation(Scene scene, Vector3 camPos, Vector3 center)
+        {
+            // Keep random decorative vegetation from blocking the foreground camera frame.
+            var vegGroup = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+                .FirstOrDefault(t => t.name == "Decorative Vegetation");
+            if (!vegGroup) return;
+            foreach (Transform tree in vegGroup)
+            {
+                Vector3 pos = tree.position;
+                float dcx = pos.x - camPos.x, dcz = pos.z - camPos.z;
+                float dtx = pos.x - center.x, dtz = pos.z - center.z;
+                if (dcx * dcx + dcz * dcz < 36f || dtx * dtx + dtz * dtz < 20.25f)
+                    tree.gameObject.SetActive(false);
+            }
+        }
+
+        static Camera FrameShowcaseCamera(Scene scene, Terrain tile, Vector3 center)
+        {
+            var camera = SceneComponents<Camera>(scene).Single(c => c.CompareTag("MainCamera") && c.enabled);
+            Vector3 camPos = center + new Vector3(4, 3.2f, -6);
+            camPos.y = Mathf.Max(camPos.y, Ground(tile, camPos.x, camPos.z) + 2.2f);
+            camera.transform.position = camPos;
+            camera.transform.LookAt(center + Vector3.up * 1.2f);
+            ClearForegroundVegetation(scene, camPos, center);
+            camera.fieldOfView = 42f;
+            camera.nearClipPlane = 0.1f;
+            camera.allowHDR = true;
+            camera.allowMSAA = true;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            return camera;
+        }
+
         static void BuildScene(Workspace workspace, string folder)
         {
             if (!AssetDatabase.CopyAsset(workspace.landscape, workspace.scene))
@@ -296,25 +363,12 @@ namespace MatPom.Studio.Editor
                 if (!StudioBootstrap.TryActivateScene(scene)) throw new InvalidOperationException("Cannot activate studio scene.");
                 var terrain = SceneComponents<Terrain>(scene);
                 if (terrain.Length == 0) throw new InvalidDataException("Landscape contains no Terrain.");
-                // Isolate height assets so the example can be sculpted without changing the landscape original.
-                var neighbors = terrain.Select(t => new[] { t.leftNeighbor, t.topNeighbor, t.rightNeighbor, t.bottomNeighbor }).ToArray();
-                for (int i = 0; i < terrain.Length; i++)
-                {
-                    var copy = UnityEngine.Object.Instantiate(terrain[i].terrainData);
-                    AssetDatabase.CreateAsset(copy, folder + $"/StudyTerrain-{i:00}.asset");
-                    terrain[i].terrainData = copy;
-                }
-                for (int i = 0; i < terrain.Length; i++)
-                    terrain[i].SetNeighbors(neighbors[i][0], neighbors[i][1], neighbors[i][2], neighbors[i][3]);
+                IsolateTerrainData(terrain, folder);
                 ApplyReferencePalette(workspace.referencePalette, scene, terrain, folder);
                 var tile = terrain[0];
                 var center = tile.GetPosition() + tile.terrainData.size * 0.5f;
-                float high = Ground(tile, center.x, center.z);
-                for (int x = -1; x <= 1; x++)
-                    for (int z = -1; z <= 1; z++)
-                        high = Mathf.Max(high, Ground(tile, center.x + x, center.z + z));
                 // Neutral art display plinth, not a physical or operational scenario.
-                center.y = high;
+                center.y = SampleCenterHeight(tile, center);
                 var prop = Place(workspace.prop, scene, center);
                 prop.name = "Art display plinth";
                 prop.transform.localScale = new Vector3(2f, 1f, 2f);
@@ -325,15 +379,7 @@ namespace MatPom.Studio.Editor
                 ApplyMaterial(character, Require<Material>(Sibling(workspace.materials, "Material-06.mat")));
                 var animator = character.GetComponentInChildren<Animator>(true);
                 if (!animator) throw new InvalidDataException("Example character has no Animator.");
-                var clip = Require<AnimationClip>(workspace.gesture);
-                var shot = ScriptableObject.CreateInstance<StudioClipAsset>();
-                shot.clip = clip;
-                AssetDatabase.CreateAsset(shot, folder + "/GestureShot.asset");
-                var director = new GameObject("Authored gesture").AddComponent<PlayableDirector>();
-                director.playOnAwake = false;
-                director.extrapolationMode = DirectorWrapMode.Hold;
-                director.playableAsset = shot;
-                director.SetGenericBinding(shot, animator);
+                SetupGestureDirector(Require<AnimationClip>(workspace.gesture), animator, folder);
 
                 var mist = Place(Sibling(workspace.effects, "Mist.prefab"), scene, center + new Vector3(-2, .5f, 1.5f));
                 mist.name = "Atmospheric mist (showcase)";
@@ -343,31 +389,7 @@ namespace MatPom.Studio.Editor
                     main.playOnAwake = true; // Decorative loop only; artist controls it in custom production scenes.
                     PrefabUtility.RecordPrefabInstancePropertyModifications(ps);
                 }
-                var camera = SceneComponents<Camera>(scene).Single(c => c.CompareTag("MainCamera") && c.enabled);
-                camera.transform.position = center + new Vector3(4, 3.2f, -6);
-                camera.transform.position = new Vector3(camera.transform.position.x,
-                    Mathf.Max(camera.transform.position.y, Ground(tile, camera.transform.position.x, camera.transform.position.z) + 2.2f),
-                    camera.transform.position.z);
-                camera.transform.LookAt(center + Vector3.up * 1.2f);
-                // Keep random decorative vegetation from blocking the foreground camera frame.
-                var vegGroup = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
-                    .FirstOrDefault(t => t.name == "Decorative Vegetation");
-                if (vegGroup)
-                {
-                    Vector3 camPos = camera.transform.position;
-                    foreach (Transform tree in vegGroup)
-                    {
-                        float distCam = Vector2.Distance(new Vector2(tree.position.x, tree.position.z), new Vector2(camPos.x, camPos.z));
-                        float distCenter = Vector2.Distance(new Vector2(tree.position.x, tree.position.z), new Vector2(center.x, center.z));
-                        if (distCam < 6f || distCenter < 4.5f)
-                            tree.gameObject.SetActive(false);
-                    }
-                }
-                camera.fieldOfView = 42f;
-                camera.nearClipPlane = 0.1f;
-                camera.allowHDR = true;
-                camera.allowMSAA = true;
-                camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+                FrameShowcaseCamera(scene, tile, center);
                 var light = SceneComponents<Light>(scene).FirstOrDefault(l => l.type == LightType.Directional);
                 if (light) { light.intensity = 2f; light.shadows = LightShadows.Soft; RenderSettings.sun = light; }
                 var volume = new GameObject("Studio color look").AddComponent<Volume>();
@@ -383,30 +405,30 @@ namespace MatPom.Studio.Editor
             }
         }
 
+        static void CreateQueue(string path, CinematicProfiles profiles, params RenderShot[] shots)
+        {
+            var queue = ScriptableObject.CreateInstance<CinematicRenderQueue>();
+            queue.profiles = profiles;
+            queue.shots = shots;
+            AssetDatabase.CreateAsset(queue, path);
+        }
+
         static void BuildQueues(Workspace workspace)
         {
             var profiles = Require<CinematicProfiles>(Profiles);
             var scene = Require<SceneAsset>(workspace.scene);
             var frames = Mathf.Max(1, Mathf.FloorToInt(Require<AnimationClip>(workspace.gesture).length * 30 + .001f));
-            var preview = ScriptableObject.CreateInstance<CinematicRenderQueue>();
-            preview.profiles = profiles;
-            preview.shots = new[] { new RenderShot { id = "garden-preview", scene = scene, mode = CinematicMode.Draft,
-                frames = Mathf.Min(12, frames), fps = 30, width = 640, height = 360, warmupFrames = 2 } };
-            AssetDatabase.CreateAsset(preview, workspace.previewQueue);
-            var review = ScriptableObject.CreateInstance<CinematicRenderQueue>();
-            review.profiles = profiles;
-            review.shots = new[] { new RenderShot { id = "garden-review", scene = scene, mode = CinematicMode.Film,
-                frames = frames, fps = 30, width = 1920, height = 1080, warmupFrames = 8 } };
-            AssetDatabase.CreateAsset(review, workspace.reviewQueue);
-            var film = ScriptableObject.CreateInstance<CinematicRenderQueue>();
-            film.profiles = profiles;
-            film.shots = new[] {
+            CreateQueue(workspace.previewQueue, profiles,
+                new RenderShot { id = "garden-preview", scene = scene, mode = CinematicMode.Draft,
+                    frames = Mathf.Min(12, frames), fps = 30, width = 640, height = 360, warmupFrames = 2 });
+            CreateQueue(workspace.reviewQueue, profiles,
+                new RenderShot { id = "garden-review", scene = scene, mode = CinematicMode.Film,
+                    frames = frames, fps = 30, width = 1920, height = 1080, warmupFrames = 8 });
+            CreateQueue(workspace.filmQueue, profiles,
                 new RenderShot { id = "garden-film", scene = scene, mode = CinematicMode.Film, frames = frames,
                     fps = 30, width = 3840, height = 2160, warmupFrames = 8 },
                 new RenderShot { id = "garden-photo", scene = scene, mode = CinematicMode.Photo, frames = 1,
-                    fps = 30, width = 3840, height = 2160, warmupFrames = 8 }
-            };
-            AssetDatabase.CreateAsset(film, workspace.filmQueue);
+                    fps = 30, width = 3840, height = 2160, warmupFrames = 8 });
         }
 
         [MenuItem("Tools/Studio/Open Workspace")]
@@ -510,9 +532,11 @@ namespace MatPom.Studio.Editor
             var paths = new[] { Path.Combine(Path.GetDirectoryName(workspace.scene), "workspace.json"),
                 workspace.scene, workspace.previewQueue, workspace.reviewQueue, workspace.filmQueue };
             using (var sha = SHA256.Create())
-                return new[] { workspace.packageFingerprint }.Concat(paths.Select(path =>
-                    path + "|" + File.GetLastWriteTimeUtc(path).Ticks + "|" +
-                    Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(path))))).ToArray();
+                return new[] { workspace.packageFingerprint }.Concat(paths.Select(path => {
+                    using var stream = File.OpenRead(path);
+                    return path + "|" + File.GetLastWriteTimeUtc(path).Ticks + "|" +
+                        Convert.ToBase64String(sha.ComputeHash(stream));
+                })).ToArray();
         }
 
         [MenuItem("Tools/Studio/Verify Workspace")]

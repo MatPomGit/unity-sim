@@ -56,20 +56,23 @@ namespace MatPom.Studio.Editor
             if (AssetDatabase.LoadAssetAtPath<SceneTemplateAsset>(TemplatePath) == null)
                 SceneTemplateService.CreateTemplateFromScene(AssetDatabase.LoadAssetAtPath<SceneAsset>(DemoPath), TemplatePath);
             if (AssetDatabase.LoadAssetAtPath<CinematicRenderQueue>(QueuePath) == null)
-            {
-                var queue = ScriptableObject.CreateInstance<CinematicRenderQueue>();
-                queue.profiles = profiles;
-                var demo = AssetDatabase.LoadAssetAtPath<SceneAsset>(DemoPath);
-                queue.shots = new[]
-                {
-                    new RenderShot { id = "material-study-film", scene = demo, mode = CinematicMode.Film, frames = 300, fps = 30, width = 3840, height = 2160 },
-                    new RenderShot { id = "material-study-photo", scene = demo, mode = CinematicMode.Photo, frames = 1, fps = 30, width = 3840, height = 2160 }
-                };
-                AssetDatabase.CreateAsset(queue, QueuePath);
-            }
+                CreateDefaultQueue(profiles);
             AssetDatabase.SaveAssets();
             Verify();
             if (!Application.isBatchMode) Selection.activeObject = profiles;
+        }
+
+        private static void CreateDefaultQueue(CinematicProfiles profiles)
+        {
+            var queue = ScriptableObject.CreateInstance<CinematicRenderQueue>();
+            queue.profiles = profiles;
+            var demo = AssetDatabase.LoadAssetAtPath<SceneAsset>(DemoPath);
+            queue.shots = new[]
+            {
+                new RenderShot { id = "material-study-film", scene = demo, mode = CinematicMode.Film, frames = 300, fps = 30, width = 3840, height = 2160 },
+                new RenderShot { id = "material-study-photo", scene = demo, mode = CinematicMode.Photo, frames = 1, fps = 30, width = 3840, height = 2160 }
+            };
+            AssetDatabase.CreateAsset(queue, QueuePath);
         }
 
         // ProjectVersion.txt is the canonical Editor revision for all entrypoints.
@@ -252,6 +255,32 @@ namespace MatPom.Studio.Editor
             return material;
         }
 
+        private static AnimationClip CreateOrbitClip(string clipPath)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+            if (clip != null) return clip;
+            clip = new AnimationClip { frameRate = 30f };
+            string[] properties = { "m_LocalRotation.x", "m_LocalRotation.y", "m_LocalRotation.z", "m_LocalRotation.w" };
+            var curves = new AnimationCurve[4];
+            var bindings = new EditorCurveBinding[4];
+            for (int component = 0; component < curves.Length; component++)
+            {
+                var keys = new Keyframe[13];
+                for (int point = 0; point < keys.Length; point++)
+                {
+                    float angle = 360f * point / (keys.Length - 1);
+                    Quaternion rotation = Quaternion.Euler(0f, angle, 0f);
+                    keys[point] = new Keyframe(10f * point / (keys.Length - 1), rotation[component]);
+                }
+                curves[component] = new AnimationCurve(keys);
+                bindings[component] = EditorCurveBinding.FloatCurve("Orbit", typeof(Transform), properties[component]);
+            }
+            AnimationUtility.SetEditorCurves(clip, bindings, curves);
+            clip.EnsureQuaternionContinuity();
+            AssetDatabase.CreateAsset(clip, clipPath);
+            return clip;
+        }
+
         private static void CreateCameraShot(Camera camera)
         {
             var rig = new GameObject("Camera shot");
@@ -262,30 +291,7 @@ namespace MatPom.Studio.Editor
             var animator = rig.AddComponent<Animator>();
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            var clipPath = Animations + "/CameraOrbit.anim";
-            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
-            if (clip == null)
-            {
-                clip = new AnimationClip { frameRate = 30f };
-                string[] properties = { "m_LocalRotation.x", "m_LocalRotation.y", "m_LocalRotation.z", "m_LocalRotation.w" };
-                var curves = new AnimationCurve[4];
-                var bindings = new EditorCurveBinding[4];
-                for (int component = 0; component < curves.Length; component++)
-                {
-                    var keys = new Keyframe[13];
-                    for (int point = 0; point < keys.Length; point++)
-                    {
-                        float angle = 360f * point / (keys.Length - 1);
-                        Quaternion rotation = Quaternion.Euler(0f, angle, 0f);
-                        keys[point] = new Keyframe(10f * point / (keys.Length - 1), rotation[component]);
-                    }
-                    curves[component] = new AnimationCurve(keys);
-                    bindings[component] = EditorCurveBinding.FloatCurve("Orbit", typeof(Transform), properties[component]);
-                }
-                AnimationUtility.SetEditorCurves(clip, bindings, curves);
-                clip.EnsureQuaternionContinuity();
-                AssetDatabase.CreateAsset(clip, clipPath);
-            }
+            var clip = CreateOrbitClip(Animations + "/CameraOrbit.anim");
             var shotPath = Animations + "/CameraShot.asset";
             var shot = AssetDatabase.LoadAssetAtPath<StudioClipAsset>(shotPath);
             if (shot == null)
@@ -344,6 +350,44 @@ namespace MatPom.Studio.Editor
                 throw new InvalidOperationException("Cannot activate saved demo scene: " + stagingPath);
         }
 
+        private static void PopulateDemoPrimitives()
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "Ground";
+            ground.transform.localScale = new Vector3(300f, 1f, 300f);
+            ground.GetComponent<Renderer>().sharedMaterial = Surface("Ground", new Color(.22f, .29f, .20f), 0f, .15f);
+            for (int i = 0; i < 3; i++)
+            {
+                var shape = GameObject.CreatePrimitive(i == 1 ? PrimitiveType.Cube : PrimitiveType.Sphere);
+                shape.name = "Material sample " + (i + 1);
+                shape.transform.position = new Vector3((i - 1) * 2.4f, 1f, 0f);
+                shape.transform.localScale = Vector3.one * 2f;
+                shape.GetComponent<Renderer>().sharedMaterial = Surface("Sample" + i, new Color(.65f, .42f + .1f * i, .27f), i * .45f, .25f + i * .3f);
+            }
+        }
+
+        private static void CreateDemoLightingAndCamera()
+        {
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 2f;
+            sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(35f, -40f, 0f);
+            RenderSettings.sun = sun;
+            var camera = new GameObject("Main Camera").AddComponent<Camera>();
+            camera.tag = "MainCamera";
+            camera.nearClipPlane = .1f;
+            camera.farClipPlane = 8000f;
+            camera.transform.position = new Vector3(0f, 5f, 12f);
+            camera.transform.LookAt(new Vector3(0f, 1f, 0f));
+            camera.allowHDR = true;
+            camera.allowMSAA = true;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            CreateCameraShot(camera);
+            CreateLook();
+            camera.gameObject.AddComponent<AudioListener>();
+        }
+
         private static void CreateDemo()
         {
             var original = SceneManager.GetActiveScene();
@@ -354,36 +398,8 @@ namespace MatPom.Studio.Editor
             {
                 scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
                 ActivateNewAdditiveScene(ref scene, stagingPath);
-                var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                ground.name = "Ground";
-                ground.transform.localScale = new Vector3(300f, 1f, 300f);
-                ground.GetComponent<Renderer>().sharedMaterial = Surface("Ground", new Color(.22f, .29f, .20f), 0f, .15f);
-                for (int i = 0; i < 3; i++)
-                {
-                    var shape = GameObject.CreatePrimitive(i == 1 ? PrimitiveType.Cube : PrimitiveType.Sphere);
-                    shape.name = "Material sample " + (i + 1);
-                    shape.transform.position = new Vector3((i - 1) * 2.4f, 1f, 0f);
-                    shape.transform.localScale = Vector3.one * 2f;
-                    shape.GetComponent<Renderer>().sharedMaterial = Surface("Sample" + i, new Color(.65f, .42f + .1f*i, .27f), i * .45f, .25f + i*.3f);
-                }
-                var sun = new GameObject("Sun").AddComponent<Light>();
-                sun.type = LightType.Directional;
-                sun.intensity = 2f;
-                sun.shadows = LightShadows.Soft;
-                sun.transform.rotation = Quaternion.Euler(35f, -40f, 0f);
-                RenderSettings.sun = sun;
-                var camera = new GameObject("Main Camera").AddComponent<Camera>();
-                camera.tag = "MainCamera";
-                camera.nearClipPlane = .1f;
-                camera.farClipPlane = 8000f;
-                camera.transform.position = new Vector3(0f, 5f, 12f);
-                camera.transform.LookAt(new Vector3(0f, 1f, 0f));
-                camera.allowHDR = true;
-                camera.allowMSAA = true;
-                camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
-                CreateCameraShot(camera);
-                CreateLook();
-                camera.gameObject.AddComponent<AudioListener>();
+                PopulateDemoPrimitives();
+                CreateDemoLightingAndCamera();
                 if (!EditorSceneManager.SaveScene(scene, DemoPath)) throw new InvalidOperationException("Could not save demo scene.");
             }
             finally
