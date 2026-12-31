@@ -34,10 +34,9 @@ namespace MatPom.Studio.Editor
             public string prop, character, gesture, previewQueue, reviewQueue, filmQueue, referencePalette;
         }
 
-        static string Fingerprint()
+        static string Fingerprint(string reference)
         {
             const string lockfile = "Packages/packages-lock.json";
-            string reference = ReferencePalette();
             string visualHash = string.Join("|", ReferenceNames.Select(name => {
                 string path = reference + "/" + name + ".mat";
                 return !string.IsNullOrEmpty(reference) && AssetDatabase.LoadAssetAtPath<Material>(path)
@@ -90,14 +89,8 @@ namespace MatPom.Studio.Editor
                 throw new InvalidOperationException("Finish or stop the render queue before editing the workspace.");
         }
 
-        static bool ConfirmSavedScenes()
-        {
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-                if (SceneManager.GetSceneAt(i).isDirty)
-                    throw new InvalidOperationException("Save modified scenes before replacing the current scene.");
-            return true;
-        }
+        static bool ConfirmSavedScenes() =>
+            StudioBootstrap.ConfirmSavedScenes("replacing the current scene");
 
         static T Require<T>(string path) where T : UnityEngine.Object
         {
@@ -109,9 +102,9 @@ namespace MatPom.Studio.Editor
         static string Sibling(string path, string name) =>
             Path.GetDirectoryName(path).Replace('\\', '/') + "/" + name;
 
-        static void ValidatePaths(Workspace workspace)
+        static void ValidatePaths(Workspace workspace, string expectedFingerprint)
         {
-            if (workspace == null || workspace.schema != 1 || workspace.packageFingerprint != Fingerprint())
+            if (workspace == null || workspace.schema != 1 || workspace.packageFingerprint != expectedFingerprint)
                 throw new InvalidDataException("Workspace manifest is from a different package revision.");
             Require<SceneAsset>(workspace.scene);
             Require<SceneAsset>(workspace.landscape);
@@ -130,6 +123,20 @@ namespace MatPom.Studio.Editor
         public static Workspace Existing()
         {
             if (!Directory.Exists(Root)) return null;
+            string fingerprint;
+            try { fingerprint = Fingerprint(ReferencePalette()); }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("Cannot identify the current workspace revision: " + ex.Message);
+                return null;
+            }
+            return Existing(fingerprint);
+        }
+
+        // Snapshot the expensive package and palette fingerprint once per lookup.
+        static Workspace Existing(string expectedFingerprint)
+        {
+            if (!Directory.Exists(Root)) return null;
             foreach (var folder in Directory.GetDirectories(Root).OrderByDescending(Directory.GetLastWriteTimeUtc))
             {
                 string manifest = Path.Combine(folder, "workspace.json");
@@ -137,13 +144,16 @@ namespace MatPom.Studio.Editor
                 try
                 {
                     var value = JsonUtility.FromJson<Workspace>(File.ReadAllText(manifest));
-                    ValidatePaths(value);
+                    ValidatePaths(value, expectedFingerprint);
                     if (value.scene.StartsWith(Root + "/", StringComparison.Ordinal)) return value;
                 }
                 catch (Exception ex) { Debug.LogWarning("Skipped incomplete or older workspace: " + ex.Message); }
             }
             return null;
         }
+
+        static Workspace RequireExisting() => Existing() ??
+            throw new InvalidDataException("No complete workspace matches the current package revision. Prepare a workspace first.");
 
         [MenuItem("Tools/Studio/Prepare Workspace")]
         public static void PrepareWorkspace()
@@ -162,10 +172,15 @@ namespace MatPom.Studio.Editor
         public static Workspace Prepare(bool fresh)
         {
             EnsureIdle();
-            StudioBootstrap.Initialize();
-            StudioBootstrap.Verify();
-            if (string.IsNullOrEmpty(ReferencePalette())) ReferencePaletteIntake.GenerateDefault();
-            var existing = fresh ? null : Existing();
+            StudioBootstrap.Initialize(); // Initialize already verifies the bootstrap assets.
+            string reference = ReferencePalette();
+            if (string.IsNullOrEmpty(reference))
+            {
+                ReferencePaletteIntake.GenerateDefault();
+                reference = ReferencePalette();
+            }
+            string fingerprint = Fingerprint(reference);
+            var existing = fresh ? null : Existing(fingerprint);
             if (existing != null) return existing;
 
             if (!AssetDatabase.IsValidFolder(Root) &&
@@ -176,8 +191,8 @@ namespace MatPom.Studio.Editor
                 throw new IOException("Cannot create workspace folder.");
             string folder = Root + "/" + id;
             var workspace = new Workspace {
-                packageFingerprint = Fingerprint(), createdUtc = DateTime.UtcNow.ToString("o"),
-                referencePalette = ReferencePalette(),
+                packageFingerprint = fingerprint, createdUtc = DateTime.UtcNow.ToString("o"),
+                referencePalette = reference,
                 landscape = LandscapeBuilder.GenerateDemo(),
                 materials = MaterialBuilder.GenerateDemo(),
                 effects = VfxBuilder.GenerateDemo(),
@@ -192,10 +207,9 @@ namespace MatPom.Studio.Editor
             BuildScene(workspace, folder);
             BuildQueues(workspace);
             AssetDatabase.SaveAssets();
-            ValidatePaths(workspace);
-            Preflight(workspace.previewQueue);
-            Preflight(workspace.reviewQueue);
-            Preflight(workspace.filmQueue);
+            // Recompute before committing the completion marker, not for each candidate.
+            ValidatePaths(workspace, Fingerprint(ReferencePalette()));
+            PreflightQueues(workspace);
             using (var stream = new FileStream(folder + "/workspace.json", FileMode.CreateNew, FileAccess.Write))
             using (var writer = new StreamWriter(stream)) writer.WriteLine(JsonUtility.ToJson(workspace, true));
             AssetDatabase.ImportAsset(folder + "/workspace.json");
@@ -442,6 +456,13 @@ namespace MatPom.Studio.Editor
             report.ThrowIfInvalid();
         }
 
+        static void PreflightQueues(Workspace workspace)
+        {
+            Preflight(workspace.previewQueue);
+            Preflight(workspace.reviewQueue);
+            Preflight(workspace.filmQueue);
+        }
+
         // A unique local receipt connects the two bounded Editor processes of Test.
         static string AcceptanceReceiptPath()
         {
@@ -468,14 +489,12 @@ namespace MatPom.Studio.Editor
         {
             EnsureIdle();
             var expected = File.ReadAllLines(AcceptanceReceiptPath());
-            var before = Existing();
-            ValidatePaths(before);
+            var before = RequireExisting();
             VerifyWorkspaceSnapshot(expected, before);
             var after = Prepare(false);
             VerifyWorkspaceSnapshot(expected, after);
             VerifyWorkspace();
-            var verified = Existing();
-            ValidatePaths(verified);
+            var verified = RequireExisting();
             VerifyWorkspaceSnapshot(expected, verified);
             Debug.Log("Studio workspace reuse: PASS; identity, manifest, scene and all three queues unchanged.");
         }
@@ -500,11 +519,9 @@ namespace MatPom.Studio.Editor
         public static void VerifyWorkspace()
         {
             EnsureIdle();
-            var workspace = Existing();
-            ValidatePaths(workspace);
-            Preflight(workspace.previewQueue);
-            Preflight(workspace.reviewQueue);
-            Preflight(workspace.filmQueue);
+            StudioBootstrap.Verify();
+            var workspace = RequireExisting();
+            PreflightQueues(workspace);
             Debug.Log("Studio workspace structure and queue preflight: PASS; GPU output not verified.");
         }
     }

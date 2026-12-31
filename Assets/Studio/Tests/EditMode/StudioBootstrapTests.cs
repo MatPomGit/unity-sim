@@ -100,6 +100,30 @@ namespace UnityStudio.Tests.EditMode
         }
 
         [Test]
+        public void WorkspaceLookupSkipsStaleManifestsWithoutChangingThem()
+        {
+            if (!AssetDatabase.IsValidFolder(StudioWorkspace.Root))
+                AssetDatabase.CreateFolder("Assets", "GeneratedStudio");
+            string id = Guid.NewGuid().ToString("N");
+            string folder = StudioWorkspace.Root + "/" + id;
+            Assert.That(AssetDatabase.CreateFolder(StudioWorkspace.Root, id), Is.Not.Empty);
+            string manifest = folder + "/workspace.json";
+            var stale = new StudioWorkspace.Workspace {
+                packageFingerprint = "stale-test-revision",
+                scene = folder + "/GardenStudy.unity"
+            };
+            string contents = JsonUtility.ToJson(stale);
+            try
+            {
+                File.WriteAllText(manifest, contents);
+                var actual = StudioWorkspace.Existing();
+                Assert.That(actual == null || actual.scene != stale.scene, Is.True);
+                Assert.That(File.ReadAllText(manifest), Is.EqualTo(contents));
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [Test]
         public void CurrentEditorMatchesProjectVersion()
         {
             Assert.DoesNotThrow(() => StudioBootstrap.VerifyEditorVersion(

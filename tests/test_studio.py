@@ -173,6 +173,37 @@ class StudioTests(unittest.TestCase):
         self.assertIn('Default renderer differs from Studio profile', bootstrap)
         self.assertIn('if (QueueRunner.Running || EditorApplication.isPlayingOrWillChangePlaymode)', bootstrap)
 
+    def test_workspace_fingerprint_and_preflight_have_one_owner_per_operation(self):
+        code = (ROOT / 'Assets/Studio/Editor/StudioWorkspace.cs').read_text()
+        lookup = code.split('static Workspace Existing(string expectedFingerprint)', 1)[1].split('static Workspace RequireExisting()', 1)[0]
+        self.assertIn('ValidatePaths(value, expectedFingerprint)', lookup)
+        self.assertNotIn('Fingerprint(', lookup)
+        self.assertNotIn('ReferencePalette()', lookup)
+        prepare = code.split('public static Workspace Prepare(bool fresh)', 1)[1].split('static float Ground', 1)[0]
+        self.assertIn('var existing = fresh ? null : Existing(fingerprint)', prepare)
+        self.assertIn('referencePalette = reference', prepare)
+        self.assertIn('ValidatePaths(workspace, Fingerprint(ReferencePalette()))', prepare)
+        self.assertNotIn('StudioBootstrap.Verify()', prepare)
+        self.assertLess(prepare.index('PreflightQueues(workspace)'), prepare.index('FileMode.CreateNew'))
+        verify = code.split('public static void VerifyWorkspace()', 1)[1]
+        self.assertIn('StudioBootstrap.Verify()', verify)
+        self.assertIn('PreflightQueues(workspace)', verify)
+        self.assertEqual(1, code.count('Preflight(workspace.reviewQueue)'))
+
+    def test_scene_confirmation_and_generator_dispatch_are_shared(self):
+        bootstrap = (ROOT / 'Assets/Studio/Editor/StudioBootstrap.cs').read_text()
+        workspace = (ROOT / 'Assets/Studio/Editor/StudioWorkspace.cs').read_text()
+        self.assertEqual(1, (bootstrap + workspace).count('SaveCurrentModifiedScenesIfUserWantsTo()'))
+        self.assertIn('StudioBootstrap.ConfirmSavedScenes("replacing the current scene")', workspace)
+        self.assertIn('ConfirmSavedScenes("opening the demo")', bootstrap)
+        script = (ROOT / 'studio.ps1').read_text()
+        generator = script.split('function Invoke-Generator(', 1)[1].split("if ($Action -eq 'GenerateLandscape')", 1)[0]
+        self.assertLess(generator.index('Get-PresetArguments'), generator.index('StudioBootstrap.Initialize'))
+        self.assertLess(generator.index('StudioBootstrap.Initialize'), generator.index('Invoke-EditorJob $method $extra'))
+        for method in ('LandscapeBuilder.GenerateFromCommandLine', 'VfxBuilder.GenerateFromCommandLine',
+                       'MaterialBuilder.GenerateFromCommandLine'):
+            self.assertRegex(script, r"Invoke-Generator '[^']+" + re.escape(method) + r"'")
+
     def test_workspace_acceptance_repeats_prepare_and_checks_lock(self):
         script = (ROOT / 'studio.ps1').read_text()
         code = (ROOT / 'Assets/Studio/Editor/StudioWorkspace.cs').read_text()

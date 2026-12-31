@@ -117,22 +117,21 @@ function Get-PresetArguments([string]$path, [string]$flag) {
     }
     return $flag + ' "' + $preset + '"'
 }
-if ($Action -eq 'GenerateLandscape') {
-    $extra = Get-PresetArguments $LandscapePreset '-landscapePreset'
+function Invoke-Generator([string]$method, [string]$preset, [string]$flag) {
+    $extra = Get-PresetArguments $preset $flag
     Invoke-EditorJob 'MatPom.Studio.Editor.StudioBootstrap.Initialize'
-    Invoke-EditorJob 'MatPom.Landscape.Editor.LandscapeBuilder.GenerateFromCommandLine' $extra
+    Invoke-EditorJob $method $extra
+}
+if ($Action -eq 'GenerateLandscape') {
+    Invoke-Generator 'MatPom.Landscape.Editor.LandscapeBuilder.GenerateFromCommandLine' $LandscapePreset '-landscapePreset'
     return
 }
 if ($Action -eq 'GenerateVfx') {
-    $extra = Get-PresetArguments $VfxPreset '-vfxPreset'
-    Invoke-EditorJob 'MatPom.Studio.Editor.StudioBootstrap.Initialize'
-    Invoke-EditorJob 'MatPom.Vfx.Editor.VfxBuilder.GenerateFromCommandLine' $extra
+    Invoke-Generator 'MatPom.Vfx.Editor.VfxBuilder.GenerateFromCommandLine' $VfxPreset '-vfxPreset'
     return
 }
 if ($Action -eq 'GenerateMaterials') {
-    $extra = Get-PresetArguments $MaterialPreset '-materialPreset'
-    Invoke-EditorJob 'MatPom.Studio.Editor.StudioBootstrap.Initialize'
-    Invoke-EditorJob 'MatPom.Materials.Editor.MaterialBuilder.GenerateFromCommandLine' $extra
+    Invoke-Generator 'MatPom.Materials.Editor.MaterialBuilder.GenerateFromCommandLine' $MaterialPreset '-materialPreset'
     return
 }
 if ($Action -eq 'ImportVisuals') {
