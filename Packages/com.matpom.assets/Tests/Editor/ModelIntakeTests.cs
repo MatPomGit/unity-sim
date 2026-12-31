@@ -146,5 +146,103 @@ namespace MatPom.Assets.Editor.Tests
             Assert.Throws<ArgumentException>(() => ModelIntake.Prepare("Assets/nonexistent.fbx"));
             Assert.IsEmpty(ModelIntake.FindModels(new[] { "Packages/non-model.fbx", "Assets/nonexistent.fbx" }));
         }
+
+        [Test]
+        public void VehicleReadinessRecognizesTrackedTankWithUrpTexturesAndPivot()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) Assert.Ignore("URP Lit shader required.");
+            var root = new GameObject("Tank");
+            var tex = new Texture2D(2, 2);
+            var mat = new Material(shader);
+            mat.SetTexture("_BaseMap", tex);
+            try
+            {
+                var hull = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                hull.name = "Hull";
+                hull.transform.SetParent(root.transform, false);
+                hull.transform.localPosition = new Vector3(0f, 1f, 0f);
+                hull.transform.localScale = new Vector3(3f, 2f, 6f);
+                hull.GetComponent<Renderer>().sharedMaterial = mat;
+
+                foreach (string name in new[] { "Track_L", "Track_R", "Wheel_01", "Turret", "Barrel", "CameraAnchor" })
+                {
+                    var child = new GameObject(name);
+                    child.transform.SetParent(root.transform, false);
+                }
+
+                var report = ModelIntake.InspectVehicle(root);
+                Assert.AreEqual("TRACKED_VEHICLE", report.vehicleTypeHint);
+                Assert.AreEqual(2, report.trackCandidates.Length);
+                Assert.AreEqual(1, report.wheelCandidates.Length);
+                Assert.AreEqual(1, report.turretCandidates.Length);
+                Assert.AreEqual(1, report.barrelCandidates.Length);
+                Assert.IsTrue(report.hasCameraAnchor);
+                Assert.IsTrue(report.scaleLooksValid);
+                Assert.IsTrue(report.groundedPivot);
+                Assert.AreEqual(0, report.missingMaterials);
+                Assert.AreEqual(0, report.nonUrpMaterials);
+                Assert.AreEqual(1, report.texturedMaterials);
+                Assert.IsTrue(report.isReady);
+                Assert.AreEqual(report.totalChecks, report.passedChecks);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(mat);
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
+        }
+
+        [Test]
+        public void VehicleReadinessFlagsScaleMissingMaterialFloatingPivotAndNoMovingParts()
+        {
+            var root = new GameObject("UnriggedOversized");
+            try
+            {
+                var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                body.name = "Body";
+                body.transform.SetParent(root.transform, false);
+                body.transform.localPosition = new Vector3(0f, 25f, 0f);
+                body.transform.localScale = new Vector3(50f, 20f, 100f);
+                body.GetComponent<Renderer>().sharedMaterial = null;
+
+                var report = ModelIntake.InspectVehicle(root);
+                Assert.AreEqual("STATIC_OR_UNRIGGED", report.vehicleTypeHint);
+                Assert.IsFalse(report.scaleLooksValid);
+                Assert.IsFalse(report.groundedPivot);
+                Assert.AreEqual(1, report.missingMaterials);
+                Assert.IsFalse(report.isReady);
+                Assert.IsNotEmpty(report.warnings);
+                Assert.IsNotEmpty(report.recommendations);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void VehicleReadinessClassifiesWheeledVehicle()
+        {
+            var root = new GameObject("Truck");
+            try
+            {
+                foreach (string name in new[] { "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR" })
+                {
+                    var wheel = new GameObject(name);
+                    wheel.transform.SetParent(root.transform, false);
+                }
+
+                var report = ModelIntake.InspectVehicle(root);
+                Assert.AreEqual("WHEELED_VEHICLE", report.vehicleTypeHint);
+                Assert.AreEqual(4, report.wheelCandidates.Length);
+                Assert.IsEmpty(report.trackCandidates);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
     }
 }
