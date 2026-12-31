@@ -23,7 +23,7 @@ namespace MatPom.Assets.Editor
             public int schema = 2;
             public string sourcePath, sourceGuid, dependencyHash, suggestedCategory;
             public string prefabPath, prefabDependencyHash, sourceSha256, prefabSha256;
-            public int renderers, meshes, clips, lodGroups, missingMaterials;
+            public int renderers, meshes, clips, lodGroups, missingMaterials, texturedMaterials, nonUrpMaterials;
             public long triangleIndices;
             public float configuredScale;
             public bool usesFileScale;
@@ -225,10 +225,196 @@ namespace MatPom.Assets.Editor
             }
         }
 
+        [Serializable]
+        public sealed class VehicleReadinessReport
+        {
+            public string rootName, vehicleTypeHint;
+            public int renderers, materialSlots, missingMaterials, nonUrpMaterials;
+            public int texturedMaterials, materialsMissingBaseTexture, materialsMissingNormalMap;
+            public Vector3 boundsCenter, boundsSize;
+            public float bottomOffsetY;
+            public bool scaleLooksValid, groundedPivot, hasCameraAnchor, isReady;
+            public int passedChecks, totalChecks;
+            public string[] wheelCandidates, trackCandidates, turretCandidates, barrelCandidates;
+            public string[] warnings, recommendations;
+        }
+
+        static readonly string[] WheelKeywords = { "wheel", "kolo", "koło", "tire", "tyre", "rim", "felg", "bogie", "roller", "sprocket", "idler" };
+        static readonly string[] TrackKeywords = { "track", "tread", "gasienic", "gąsienic", "caterpillar" };
+        static readonly string[] TurretKeywords = { "turret", "wieza", "wieża" };
+        static readonly string[] BarrelKeywords = { "barrel", "lufa", "cannon", "dzialo", "działo" };
+
+        static bool ContainsAnyKeyword(string value, string[] keywords)
+        {
+            if (string.IsNullOrEmpty(value)) return false;
+            string lower = value.ToLowerInvariant();
+            for (int i = 0; i < keywords.Length; i++)
+                if (lower.Contains(keywords[i])) return true;
+            return false;
+        }
+
+        static bool HasTexture(Material material, string propertyName)
+            => material.HasProperty(propertyName) && material.GetTexture(propertyName) != null;
+
+        [MenuItem("Tools/Assets/Inspect Vehicle Readiness")]
+        public static void InspectSelectedVehicle()
+        {
+            var selected = Selection.activeGameObject;
+            if (!selected)
+            {
+                Debug.LogWarning("[Vehicle Readiness] Select a vehicle GameObject or prefab.");
+                return;
+            }
+            var report = InspectVehicle(selected);
+            Debug.Log("[Vehicle Readiness] " + JsonUtility.ToJson(report, true));
+        }
+
+        /// <summary>Inspect a vehicle hierarchy (car, truck, tank) against Studio standards without mutating assets.</summary>
+        public static VehicleReadinessReport InspectVehicle(GameObject root)
+        {
+            if (!root) throw new ArgumentNullException(nameof(root));
+            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            var uniqueMaterials = new HashSet<Material>();
+            var bounds = renderers.Length == 0 ? new Bounds(root.transform.position, Vector3.zero) : renderers[0].bounds;
+            int slots = 0, missing = 0;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var renderer = renderers[i];
+                if (i > 0) bounds.Encapsulate(renderer.bounds);
+                var materials = renderer.sharedMaterials;
+                slots += materials.Length;
+                for (int m = 0; m < materials.Length; m++)
+                {
+                    if (materials[m] == null) missing++;
+                    else uniqueMaterials.Add(materials[m]);
+                }
+            }
+
+            int nonUrp = 0, textured = 0, missingBase = 0, missingNormal = 0;
+            foreach (var material in uniqueMaterials)
+            {
+                bool isUrp = material.shader != null &&
+                    material.shader.name.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal);
+                if (!isUrp) nonUrp++;
+                bool hasBase = HasTexture(material, "_BaseMap") || HasTexture(material, "_MainTex");
+                if (hasBase) textured++;
+                else missingBase++;
+                if (!HasTexture(material, "_BumpMap")) missingNormal++;
+            }
+
+            var wheels = new List<string>();
+            var tracks = new List<string>();
+            var turrets = new List<string>();
+            var barrels = new List<string>();
+            bool hasCameraAnchor = false;
+            var transforms = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < transforms.Length; i++)
+            {
+                var tr = transforms[i];
+                if (tr == root.transform) continue;
+                string name = tr.name;
+                if (ContainsAnyKeyword(name, WheelKeywords)) wheels.Add(name);
+                if (ContainsAnyKeyword(name, TrackKeywords)) tracks.Add(name);
+                if (ContainsAnyKeyword(name, TurretKeywords)) turrets.Add(name);
+                if (ContainsAnyKeyword(name, BarrelKeywords)) barrels.Add(name);
+                if (!hasCameraAnchor && name.IndexOf("cameraanchor", StringComparison.OrdinalIgnoreCase) >= 0)
+                    hasCameraAnchor = true;
+            }
+
+            float maxDim = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+            float bottomOffsetY = bounds.min.y - root.transform.position.y;
+            bool scaleValid = renderers.Length > 0 && maxDim >= 0.8f && maxDim <= 30f;
+            bool grounded = renderers.Length > 0 && Mathf.Abs(bottomOffsetY) <= 0.15f;
+            bool hasMovingParts = wheels.Count > 0 || tracks.Count > 0;
+            string typeHint = tracks.Count > 0 ? "TRACKED_VEHICLE" :
+                wheels.Count > 0 ? "WHEELED_VEHICLE" : "STATIC_OR_UNRIGGED";
+
+            var warnings = new List<string>();
+            var recommendations = new List<string>();
+            if (renderers.Length == 0)
+            {
+                warnings.Add("No Renderer components found.");
+                recommendations.Add("Verify that mesh sub-objects were imported correctly.");
+            }
+            if (missing > 0)
+            {
+                warnings.Add($"Missing material references: {missing}.");
+                recommendations.Add("Assign valid materials to all renderer slots before placing the vehicle in a study scene.");
+            }
+            if (nonUrp > 0)
+            {
+                warnings.Add($"Non-URP materials detected: {nonUrp} (incompatible with Unity 7).");
+                recommendations.Add("Convert or assign Universal Render Pipeline/Lit materials.");
+            }
+            if (missingBase > 0)
+            {
+                warnings.Add($"Materials without base texture (_BaseMap/_MainTex): {missingBase}.");
+                recommendations.Add("Assign albedo/base color textures or confirm intentional flat-color material.");
+            }
+            if (uniqueMaterials.Count > 0 && missingNormal == uniqueMaterials.Count)
+                warnings.Add("No material uses a normal map (_BumpMap).");
+            if (renderers.Length > 0 && !scaleValid)
+            {
+                warnings.Add($"Suspicious vehicle dimensions: {bounds.size.x:F2} x {bounds.size.y:F2} x {bounds.size.z:F2} m.");
+                if (maxDim > 30f) recommendations.Add("Scale looks oversized (e.g. cm imported as m): test ModelImporter.globalScale = 0.01.");
+                else recommendations.Add("Scale looks too small: verify unit conversion and ModelImporter.globalScale.");
+            }
+            if (renderers.Length > 0 && !grounded)
+            {
+                warnings.Add($"Pivot vertical offset from ground bounds: {bottomOffsetY:F3} m.");
+                recommendations.Add("Align the root pivot with the bottom of wheels/tracks (y = 0) so the vehicle sits on terrain.");
+            }
+            if (!hasMovingParts)
+            {
+                warnings.Add("No wheel or track pivot candidates found in hierarchy.");
+                recommendations.Add("Separate moving wheels/tracks into named child pivots (e.g. Wheel_FL, Track_L) for animation/VehicleChoreography.");
+            }
+            if (!hasCameraAnchor)
+                recommendations.Add("Add a CameraAnchor child transform to follow the StudioVehicleStudy convention.");
+
+            int passed = 0;
+            const int total = 6;
+            if (renderers.Length > 0) passed++;
+            if (missing == 0) passed++;
+            if (nonUrp == 0 && uniqueMaterials.Count > 0) passed++;
+            if (textured > 0) passed++;
+            if (scaleValid) passed++;
+            if (grounded && hasMovingParts) passed++;
+
+            return new VehicleReadinessReport
+            {
+                rootName = root.name,
+                vehicleTypeHint = typeHint,
+                renderers = renderers.Length,
+                materialSlots = slots,
+                missingMaterials = missing,
+                nonUrpMaterials = nonUrp,
+                texturedMaterials = textured,
+                materialsMissingBaseTexture = missingBase,
+                materialsMissingNormalMap = missingNormal,
+                boundsCenter = bounds.center,
+                boundsSize = bounds.size,
+                bottomOffsetY = bottomOffsetY,
+                scaleLooksValid = scaleValid,
+                groundedPivot = grounded,
+                hasCameraAnchor = hasCameraAnchor,
+                isReady = passed == total,
+                passedChecks = passed,
+                totalChecks = total,
+                wheelCandidates = wheels.ToArray(),
+                trackCandidates = tracks.ToArray(),
+                turretCandidates = turrets.ToArray(),
+                barrelCandidates = barrels.ToArray(),
+                warnings = warnings.ToArray(),
+                recommendations = recommendations.ToArray()
+            };
+        }
+
         static Report Inspect(string path, string prefab, string guid, string hash, ModelImporter importer, GameObject root)
         {
             var renderers = root.GetComponentsInChildren<Renderer>(true);
             var meshAssets = new HashSet<Mesh>();
+            var uniqueMaterials = new HashSet<Material>();
             var bounds = renderers.Length == 0 ? new Bounds() : renderers[0].bounds;
             int missing = 0;
             for (int i = 0; i < renderers.Length; i++)
@@ -237,9 +423,20 @@ namespace MatPom.Assets.Editor
                 if (i > 0) bounds.Encapsulate(renderer.bounds);
                 var materials = renderer.sharedMaterials;
                 for (int m = 0; m < materials.Length; m++)
+                {
                     if (materials[m] == null) missing++;
+                    else uniqueMaterials.Add(materials[m]);
+                }
                 if (renderer is SkinnedMeshRenderer skinned && skinned.sharedMesh != null)
                     meshAssets.Add(skinned.sharedMesh);
+            }
+            int nonUrp = 0, textured = 0;
+            foreach (var material in uniqueMaterials)
+            {
+                if (material.shader == null || !material.shader.name.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal))
+                    nonUrp++;
+                if (HasTexture(material, "_BaseMap") || HasTexture(material, "_MainTex"))
+                    textured++;
             }
             var filters = root.GetComponentsInChildren<MeshFilter>(true);
             for (int i = 0; i < filters.Length; i++)
@@ -248,6 +445,7 @@ namespace MatPom.Assets.Editor
                 .Where(x => !x.name.StartsWith("__preview__", StringComparison.Ordinal)).ToArray();
             var warnings = new List<string> { "Verify physical scale, forward axis, pivots, licensing and visual appearance." };
             if (missing > 0) warnings.Add("Missing material references.");
+            if (nonUrp > 0) warnings.Add($"Non-URP materials detected: {nonUrp} (review before Unity 7 upgrade).");
             int lods = root.GetComponentsInChildren<LODGroup>(true).Length;
             if (lods == 0) warnings.Add("No authored LODGroup; review distant-shot performance.");
             if (clips.Length == 0) warnings.Add("No imported clips; review animation needs and visual variants.");
@@ -260,7 +458,8 @@ namespace MatPom.Assets.Editor
                 sourcePath = path, sourceGuid = guid, dependencyHash = hash, prefabPath = prefab,
                 suggestedCategory = SuggestCategory(renderers.Length, clips.Length),
                 renderers = renderers.Length, meshes = meshAssets.Count, clips = clips.Length,
-                lodGroups = lods, missingMaterials = missing, triangleIndices = indices,
+                lodGroups = lods, missingMaterials = missing, texturedMaterials = textured, nonUrpMaterials = nonUrp,
+                triangleIndices = indices,
                 configuredScale = importer.globalScale, usesFileScale = importer.useFileScale,
                 boundsCenter = bounds.center, boundsSize = bounds.size,
                 clipNames = clips.Select(clip => clip.name).OrderBy(name => name, StringComparer.Ordinal).ToArray(),
