@@ -263,5 +263,20 @@ class StudioTests(unittest.TestCase):
         self.assertIn('NewSceneMode.Additive', code)
         self.assertIn('outputs/', (ROOT / '.gitignore').read_text())
 
+    def test_unity_cli_execute_playtests_and_nographics_guards(self):
+        script = (ROOT / 'studio.ps1').read_text()
+        self.assertIn("'PlayTests'", script)
+        self.assertIn("'Execute'", script)
+        self.assertIn('[string]$ExecuteMethod', script)
+        self.assertIn('[string[]]$UnityArgs', script)
+        self.assertIn('[switch]$NoGraphics', script)
+        self.assertIn('-ForceD3D11 and -NoGraphics are mutually exclusive.', script)
+        self.assertIn("-NoGraphics is not supported for interactive or rendering action", script)
+        self.assertIn('-testPlatform PlayMode', script)
+        asmdef = json.loads((ROOT / 'Assets/Studio/Tests/PlayMode/UnityStudio.Tests.PlayMode.asmdef').read_text())
+        self.assertIn(f"$assembly = '{asmdef['name']}'", script)
+        self.assertIn('Invoke-EditorJob $ExecuteMethod $extra', script)
+        self.assertIn('Format-UnityExtraArgs', script)
+
 if __name__ == '__main__':
     unittest.main()

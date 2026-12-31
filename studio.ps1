@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Initialize','ConfigureProfiles','PrepareAll','NewWorkspace','Open','Test','EditTests','RenderPreview','RenderReview','RenderFilm','PrepareModels','PrepareCharacters','PrepareVehicles','GenerateLandscape','GenerateVfx','GenerateMaterials','ImportVisuals','Encode')][string]$Action = 'Open',
+    [ValidateSet('Check','Initialize','ConfigureProfiles','PrepareAll','NewWorkspace','Open','Test','EditTests','PlayTests','Execute','RenderPreview','RenderReview','RenderFilm','PrepareModels','PrepareCharacters','PrepareVehicles','GenerateLandscape','GenerateVfx','GenerateMaterials','ImportVisuals','Encode')][string]$Action = 'Open',
     [string]$UnityEditorPath = $env:UNITY_EDITOR_PATH,
     [string[]]$ReceiptPath,
     [string]$FFmpegPath,
@@ -8,8 +8,11 @@ param(
     [string]$VfxPreset,
     [string]$MaterialPreset,
     [string]$ReferenceProject,
+    [string]$ExecuteMethod,
+    [string[]]$UnityArgs,
     [ValidateRange(1,86400)][int]$EditorTimeoutSeconds = 1800,
-    [switch]$ForceD3D11
+    [switch]$ForceD3D11,
+    [switch]$NoGraphics
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -49,6 +52,12 @@ function Invoke-UpmValidation([switch]$RequireLock) {
     else { $validatorArgs += '--manifest-only' }
     & $launcher.Source @validatorArgs
     if ($LASTEXITCODE -ne 0) { throw 'UPM validation failed. See JSON diagnostics above.' }
+}
+if ($ForceD3D11 -and $NoGraphics) {
+    throw '-ForceD3D11 and -NoGraphics are mutually exclusive.'
+}
+if ($NoGraphics -and $Action -in @('Open','RenderPreview','RenderReview','RenderFilm')) {
+    throw "-NoGraphics is not supported for interactive or rendering action '$Action'."
 }
 Invoke-UpmValidation
 if ($Action -eq 'Check') {
@@ -100,7 +109,22 @@ function Invoke-BoundedEditor([string]$arguments, [string]$log) {
         $report | ConvertTo-Json | Set-Content -LiteralPath ([IO.Path]::ChangeExtension($log, '.json')) -Encoding UTF8
     }
 }
-$graphicsArgs = if ($ForceD3D11) { ' -force-d3d11' } else { '' }
+$graphicsArgs = ''
+if ($ForceD3D11) { $graphicsArgs += ' -force-d3d11' }
+if ($NoGraphics) { $graphicsArgs += ' -nographics' }
+function Format-UnityExtraArgs([string[]]$items) {
+    if (-not $items -or $items.Count -eq 0) { return '' }
+    $formatted = @()
+    foreach ($item in $items) {
+        if ([string]::IsNullOrWhiteSpace($item) -or $item -match '[\r\n\0]') {
+            throw 'UnityArgs entries must be non-empty single-line strings.'
+        }
+        $escaped = $item.Replace('"', '\"')
+        if ($escaped -match '\s') { $formatted += ('"' + $escaped + '"') }
+        else { $formatted += $escaped }
+    }
+    return ($formatted -join ' ')
+}
 function Invoke-EditorJob([string]$method, [string]$extra = '') {
     $log = Join-Path $output ($method + '-' + [Guid]::NewGuid().ToString('N') + '.log')
     $arguments = "-batchmode -quit -projectPath `"$root`" -executeMethod $method -logFile `"$log`"$graphicsArgs"
@@ -225,6 +249,36 @@ if ($Action -eq 'EditTests') {
     }
     Write-Host "EditMode tests passed: $result"
     if ($acceptanceLockHash) { Write-Host 'Workspace reuse and lock verification: PASS. GPU/Recorder: NOT_RUN.' }
+    return
+}
+if ($Action -eq 'Execute') {
+    if (-not $ExecuteMethod -or $ExecuteMethod -notmatch '^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$') {
+        throw 'Supply -ExecuteMethod as a qualified C# identifier (Namespace.Type.Method).'
+    }
+    $extra = Format-UnityExtraArgs $UnityArgs
+    Invoke-EditorJob $ExecuteMethod $extra
+    return
+}
+if ($Action -eq 'PlayTests') {
+    $result = Join-Path $output ('playmode-' + [Guid]::NewGuid().ToString('N') + '.xml')
+    $log = [IO.Path]::ChangeExtension($result, '.log')
+    $arguments = "-batchmode -projectPath `"$root`" -runTests -testPlatform PlayMode -testResults `"$result`" -logFile `"$log`"$graphicsArgs"
+    $exitCode = Invoke-BoundedEditor $arguments $log
+    if ($exitCode -ne 0 -or -not (Test-Path -LiteralPath $result -PathType Leaf)) { throw "Unity PlayMode tests failed or no result: $log" }
+    [xml]$report = Get-Content -LiteralPath $result -Raw
+    if ($report.'test-run'.result -ne 'Passed' -or [int]$report.'test-run'.passed -lt 1 -or
+        [int]$report.'test-run'.total -ne [int]$report.'test-run'.passed -or
+        [int]$report.'test-run'.failed -ne 0 -or [int]$report.'test-run'.skipped -ne 0 -or
+        [int]$report.'test-run'.inconclusive -ne 0) { throw "PlayMode test report was not passing: $result" }
+    $suites = @($report.SelectNodes("//test-suite[@type='Assembly']"))
+    $assembly = 'UnityStudio.Tests.PlayMode'
+    $matching = @($suites | Where-Object {
+        ($_.name -eq $assembly -or $_.name -eq "$assembly.dll" -or $_.fullname -eq $assembly) -and
+        $_.result -eq 'Passed' -and [int]$_.passed -gt 0
+    })
+    if ($matching.Count -eq 0) { throw "Missing passing PlayMode assembly $assembly. See $result" }
+    Invoke-UpmValidation -RequireLock
+    Write-Host "PlayMode tests passed: $result"
     return
 }
 if ($Action -eq 'Initialize') {

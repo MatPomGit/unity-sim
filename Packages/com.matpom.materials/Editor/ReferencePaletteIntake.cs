@@ -65,19 +65,36 @@ namespace MatPom.Materials.Editor
             return true;
         }
 
+        static readonly byte[] PngSignature = { 137, 80, 78, 71, 13, 10, 26, 10 };
+
+        static bool HasValidImageHeader(FileStream stream, string filename)
+        {
+            var header = new byte[8];
+            int read = stream.Read(header, 0, header.Length);
+            if (filename.EndsWith(".png", StringComparison.Ordinal))
+            {
+                if (read < PngSignature.Length || stream.Length <= PngSignature.Length) return false;
+                for (int i = 0; i < PngSignature.Length; i++)
+                    if (header[i] != PngSignature[i]) return false;
+                return true;
+            }
+            return read >= 3 && stream.Length > 3 && header[0] == 255 && header[1] == 216 && header[2] == 255;
+        }
+
         static Texture2D CopyMap(string root, string folder, string filename, int slot, List<string> report)
         {
             var input = CheckedFile(root, TextureDir, filename);
             if (input == null || new FileInfo(input).Length > 64L * 1024 * 1024)
             { report.Add(filename + ": omitted (missing, unsafe or too large)"); return null; }
-            var bytes = File.ReadAllBytes(input);
-            var png = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 };
-            bool signature = filename.EndsWith(".png", StringComparison.Ordinal)
-                ? bytes.Length > 8 && bytes.Take(8).SequenceEqual(png)
-                : bytes.Length > 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255;
-            if (!signature) { report.Add(filename + ": omitted (not hydrated image)"); return null; }
             var path = folder + "/" + filename;
-            using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write)) stream.Write(bytes, 0, bytes.Length);
+            using (var sourceStream = File.OpenRead(input))
+            {
+                if (!HasValidImageHeader(sourceStream, filename))
+                { report.Add(filename + ": omitted (not hydrated image)"); return null; }
+                sourceStream.Position = 0;
+                using var destStream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+                sourceStream.CopyTo(destStream);
+            }
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (!importer)

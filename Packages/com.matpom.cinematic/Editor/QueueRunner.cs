@@ -118,9 +118,11 @@ namespace MatPom.Cinematic.Editor
                                 relative == "Runtime.meta" || relative == "Editor.meta";
                         }))
                     .OrderBy(file => file, StringComparer.Ordinal);
-                return Hash128.Compute(string.Join("\n", files.Select(file =>
-                    file.Substring(root.Length + 1).Replace('\\', '/') + "|" +
-                    Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(file)))))).ToString();
+                return Hash128.Compute(string.Join("\n", files.Select(file => {
+                    using var stream = File.OpenRead(file);
+                    return file.Substring(root.Length + 1).Replace('\\', '/') + "|" +
+                        Convert.ToBase64String(sha.ComputeHash(stream));
+                }))).ToString();
             }
         }
 
