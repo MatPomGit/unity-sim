@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using MatPom.Studio.Editor;
 using NUnit.Framework;
 using UnityEngine;
@@ -97,6 +98,26 @@ namespace UnityStudio.Tests.EditMode
                 UnityEngine.Object.DestroyImmediate(pipeline);
                 UnityEngine.Object.DestroyImmediate(renderer);
             }
+        }
+
+        [Test]
+        public void WorkspaceRevisionIsCheckedBeforeLoadingAssets()
+        {
+            // Use the same missing scene in both cases to isolate the revision check.
+            var method = typeof(StudioWorkspace).GetMethod("ValidatePaths",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.That(method, Is.Not.Null);
+            var validate = (Action<StudioWorkspace.Workspace, string>)Delegate.CreateDelegate(
+                typeof(Action<StudioWorkspace.Workspace, string>), method);
+            var workspace = new StudioWorkspace.Workspace {
+                packageFingerprint = "current",
+                scene = StudioWorkspace.Root + "/" + Guid.NewGuid().ToString("N") + ".unity"
+            };
+
+            var stale = Assert.Throws<InvalidDataException>(() => validate(workspace, "other"));
+            Assert.That(stale.Message, Does.Contain("different package revision"));
+            var matching = Assert.Throws<InvalidDataException>(() => validate(workspace, "current"));
+            Assert.That(matching.Message, Does.Contain(workspace.scene));
         }
 
         [Test]
