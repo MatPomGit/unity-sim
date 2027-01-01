@@ -4,6 +4,8 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 
 ## Unreleased
 
+* Weryfikacja renderów odrzuca błędne nazwy, liczbę klatek, rozmiary i sumy przed kosztownym dekodowaniem wadliwych klatek. Zapis receipt.json używa unikalnego pliku tymczasowego bez nadpisywania zakończonych prób.
+
 * Dodano `VerifyRenders`: lokalna kontrola integralności zdjęć i sekwencji PNG bez Unity, FFmpeg ani zapisu plików. Wynik JSON obejmuje parametry i SHA-256 dowodów źródłowych.
 
 * Uproszczono przygotowanie i weryfikację workspace: jeden odczyt sygnatury pakietów na przeszukanie, wspólna kontrola trzech kolejek i zabezpieczenie niezapisanych scen. Launcher współdzieli ścieżkę uruchamiania generatorów; polecenia i formaty pozostają bez zmian.
