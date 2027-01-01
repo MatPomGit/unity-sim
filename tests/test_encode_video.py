@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -10,7 +11,7 @@ import unittest
 from unittest.mock import patch
 import zlib
 
-from scripts.encode_video import encode, read_receipt, frame_bytes, file_digest
+from scripts.encode_video import encode, read_receipt, frame_bytes, file_digest, verify_receipts
 
 
 def png(rgb, width=8, height=8):
@@ -30,19 +31,75 @@ class EncodeTests(unittest.TestCase):
         self.a = self.clip('a', (255, 0, 0))
         self.b = self.clip('b with spaces', (0, 0, 255))
 
-    def clip(self, name, color, fps=24, width=8, height=8):
+    def clip(self, name, color, fps=24, width=8, height=8, count=2):
         folder = self.root / name
         folder.mkdir()
         files = []
-        for i in range(2):
+        for i in range(count):
             data = png(color, width, height)
             path = folder / f'frame_{i:04d}.png'
             path.write_bytes(data)
             files.append({'name': path.name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
         receipt = folder / 'receipt.json'
-        receipt.write_text(json.dumps({'schema': 1, 'frames': 2, 'width': width, 'height': height, 'fps': fps,
+        receipt.write_text(json.dumps({'schema': 1, 'frames': count, 'width': width, 'height': height, 'fps': fps,
                                        'fingerprint': name, 'files': files}))
         return receipt
+
+    def test_verify_mixed_clips_and_photo_without_writing(self):
+        photo = self.clip('photo', (0, 255, 0), width=7, height=9, count=1)
+        originals = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.root.rglob('*') if p.is_file()}
+        with patch('scripts.encode_video.subprocess.Popen', side_effect=AssertionError('No encoder expected')):
+            results = verify_receipts([self.b, photo, self.a], self.root)
+        self.assertEqual([r['receipt'] for r in results], ['b with spaces/receipt.json', 'photo/receipt.json', 'a/receipt.json'])
+        self.assertEqual((results[1]['frames'], results[1]['width'], results[1]['height']), (1, 7, 9))
+        self.assertEqual(results[1]['receipt_sha256'], file_digest(photo))
+        self.assertEqual(results[1]['fingerprint'], 'photo')
+        self.assertEqual({p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.root.rglob('*') if p.is_file()}, originals)
+        with self.assertRaisesRegex(ValueError, 'Invalid video receipt'):
+            encode([photo], self.root, 'not-an-executable')
+
+    def test_verify_rejects_tampered_frame_and_missing_frame(self):
+        frame = self.b.parent / 'frame_0001.png'
+        frame.write_bytes(png((0, 255, 0)))
+        with self.assertRaisesRegex(ValueError, 'integrity check failed'):
+            verify_receipts([self.a, self.b], self.root)
+        frame.unlink()
+        with self.assertRaisesRegex(ValueError, 'missing PNG'):
+            verify_receipts([self.b], self.root)
+        with self.assertRaisesRegex(ValueError, 'at least one'):
+            verify_receipts([], self.root)
+
+    def test_verify_rejects_receipt_change_during_batch(self):
+        def modify_receipt(path, frame, root, dimensions):
+            data = frame_bytes(path, frame, root, dimensions)
+            if path == self.b and frame['name'] == 'frame_0001.png':
+                self.a.write_bytes(self.a.read_bytes() + b' ')
+            return data
+        with patch('scripts.encode_video.frame_bytes', side_effect=modify_receipt):
+            with self.assertRaisesRegex(ValueError, 'Receipt changed during verification'):
+                verify_receipts([self.a, self.b], self.root)
+
+    def test_verify_cli_without_ffmpeg_and_no_partial_success(self):
+        script = Path(__file__).resolve().parents[1] / 'scripts' / 'encode_video.py'
+        command = [sys.executable, str(script), '--root', str(self.root), '--verify-only', '--', str(self.a), str(self.b)]
+        env = dict(os.environ, PATH='')
+        result = subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+        self.assertEqual(len(json.loads(result.stdout)), 2)
+        (self.b.parent / 'frame_0001.png').unlink()
+        result = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, '')
+        self.assertIn('missing PNG', result.stderr)
+
+    def test_verify_checks_png_dimensions_even_with_matching_hash(self):
+        frame = self.a.parent / 'frame_0001.png'
+        data = png((255, 0, 0), width=9, height=8)
+        frame.write_bytes(data)
+        receipt = json.loads(self.a.read_text())
+        receipt['files'][1].update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+        self.a.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, 'Invalid PNG size'):
+            verify_receipts([self.a], self.root)
 
     def test_file_digest_without_python311_api(self):
         path = self.root / 'digest.bin'

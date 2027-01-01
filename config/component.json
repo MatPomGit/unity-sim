@@ -4,7 +4,7 @@
   "type": "app",
   "component_id": "unity-studio",
   "display_name": "Unity Studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "release_status": "not_released",
   "owner": "Mateusz Pomianek",
   "license_spdx": "Apache-2.0",

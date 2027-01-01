@@ -1,4 +1,4 @@
-# Unity Studio 1.1.0 (w przygotowaniu)
+# Unity Studio 1.2.0 (w przygotowaniu)
 
 [![CI](https://github.com/MatPomGit/unity-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/MatPomGit/unity-studio/actions/workflows/ci.yml)
 [![Unity 6.7 LTS](https://img.shields.io/badge/Unity-6000.7.1f1-000000?logo=unity&logoColor=white)](https://unity.com/)
@@ -12,7 +12,7 @@
 
 Szablon studia do przygotowywania animacji, zdjęć i filmów w **Unity 6.7 LTS** (`6000.7.1f1`). Projekt wykorzystuje URP, metry, liniową przestrzeń barw oraz prosty interfejs edytora. Nie jest grą ani systemem symulacji.
 
-> **Status:** wydanie 1.0.0 odebrano na Windows/RTX 4080 i wydano. Wersja 1.1.0 jest kandydatem z osadzonymi pakietami; wymaga ponownego importu, CI i odbioru renderu.
+> **Status:** wydanie 1.0.0 odebrano na Windows/RTX 4080 i wydano. Wersja 1.2.0 jest kandydatem z osadzonymi pakietami; wymaga ponownego importu, CI i odbioru renderu.
 
 ## Szybki start (Windows)
 
@@ -30,6 +30,7 @@ powershell -NoProfile -File .\studio.ps1 -Action Open
 * `Test` — przygotowuje workspace, zapisuje lokalny dowód pierwszego przygotowania i sprawdza jego zgodność przed i po ponowieniu, weryfikuje lockfile i uruchamia testy `EditMode`. GPU/Recorder odbieraj osobno.
 * `EditTests` — uruchamia testy NUnit `EditMode` Studio i osadzonych pakietów i wymaga niepustego raportu XML.
 * `PlayTests` — uruchamia testy NUnit `PlayMode` (`UnityStudio.Tests.PlayMode`) w trybie batchmode i weryfikuje raport XML.
+* `VerifyRenders` — sprawdza integralność zapisanych sekwencji PNG i zdjęć na podstawie `receipt.json`; wymaga tylko Pythona, bez Unity i FFmpeg.
 * `Execute` — uruchamia dowolną statyczną metodę C# w trybie batchmode Unity CLI (`-ExecuteMethod Namespace.Type.Method`, opcjonalnie `-UnityArgs` i `-NoGraphics`) z limitem czasu oraz raportem `.log`/`.json` w `outputs/`.
 * `-UnityEditorPath` — pozwala wskazać inną lokalizację tej samej wersji Editora.
 * `-NoGraphics` — dodaje `-nographics` dla zadań headless (niedozwolone dla `Open`, `RenderPreview`, `RenderReview`, `RenderFilm` i wzajemnie wykluczające się z `-ForceD3D11`).
@@ -49,6 +50,16 @@ powershell -NoProfile -File .\studio.ps1 -Action Encode -ReceiptPath <ścieżka-
 ```
 
 Skrypt weryfikuje hashe, kolejność, wymiary, `fps` i liczbę zakodowanych klatek. Jeden klip zapisuje `film.mp4` obok źródeł. W panelu Tools > Cinematic > Studio dodaj gotowe klipy w sekcji Montage, ustaw kolejność i wybierz Encode selected clips to MP4. Możesz też podać ich `receipt.json` w kolejności montażu (patrz runbook). Nie nadpisuje PNG ani istniejących filmów. Zdjęcia pozostają w PNG.
+
+### Kontrola renderów
+
+Kontrola ukończonych renderów bez kodowania i bez uruchamiania Unity:
+
+```powershell
+.\studio.ps1 -Action VerifyRenders -ReceiptPath @('renders/shot-a/receipt.json','renders/photo/receipt.json')
+```
+
+Polecenie wymaga wyłącznie Pythona. Weryfikuje liczbę, kolejność i nazwy plików, SHA-256, rozmiary w bajtach oraz wymiary z nagłówków PNG. Akceptuje pojedyncze zdjęcia i różne rozdzielczości lub FPS w jednym sprawdzeniu. Zwraca JSON dopiero po sprawdzeniu wszystkich wskazanych dowodów; przy błędzie kończy się kodem różnym od zera. Nie dekoduje ponownie obrazów i nie ocenia ich jakości wizualnej. Nie zapisuje ani nie modyfikuje plików. Nie zmieniaj źródłowych klatek i dowodów w czasie kontroli; wynik dotyczy bajtów odczytanych podczas weryfikacji.
 
 Szczegółowa procedura operacyjna: [docs/runbook.md](docs/runbook.md).
 
