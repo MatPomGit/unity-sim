@@ -233,6 +233,52 @@ namespace MatPom.Cinematic.Editor.Tests
         }
 
         [Test]
+        public void ParticlePreflightReportsTimingRisksWithoutChangingScene()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var camera = new GameObject("Camera") { tag = "MainCamera" };
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(camera, scene);
+                camera.AddComponent<Camera>();
+                var particle = new GameObject("Timed mist").AddComponent<ParticleSystem>();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(particle.gameObject, scene);
+                var main = particle.main;
+                main.loop = true;
+                main.playOnAwake = true;
+                main.prewarm = true;
+                main.useUnscaledTime = true;
+                main.cullingMode = ParticleSystemCullingMode.Pause;
+                particle.useAutoRandomSeed = true;
+                var shot = new RenderShot { id = "particle-preflight", warmupFrames = 8 };
+                var report = QueueValidation.CheckScene(scene, shot);
+                Assert.IsTrue(report.Valid);
+                foreach (string message in new[] { "Automatic random seed", "Autoplay", "prewarm", "Unscaled time", "Offscreen culling" })
+                    Assert.IsTrue(report.warnings.Exists(w => w.Contains("Timed mist") && w.Contains(message)), message);
+                Assert.IsTrue(main.playOnAwake);
+                Assert.IsTrue(main.prewarm);
+                Assert.IsTrue(main.useUnscaledTime);
+                Assert.IsTrue(particle.useAutoRandomSeed);
+                Assert.AreEqual(ParticleSystemCullingMode.Pause, main.cullingMode);
+
+                particle.gameObject.SetActive(false);
+                Assert.IsEmpty(QueueValidation.CheckScene(scene, shot).warnings, "Inactive effects should not warn.");
+                particle.gameObject.SetActive(true);
+                main.playOnAwake = false;
+                main.prewarm = false;
+                main.useUnscaledTime = false;
+                main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+                particle.useAutoRandomSeed = false;
+                particle.randomSeed = 42;
+                Assert.IsEmpty(QueueValidation.CheckScene(scene, shot).warnings, "Passive seeded effect.");
+            }
+            finally
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [Test]
         public void ConfigurationPreflightRejectsMissingQueue()
         {
             Assert.IsFalse(QueueValidation.CheckConfiguration(null).Valid);
