@@ -8,7 +8,7 @@
 * **`Assets/Studio/Runtime`:** zawiera wyłącznie powiązanie zapisanego klipu z `PlayableDirector` w neutralnym przykładzie (`StudioClipAsset`).
 * **`Packages/manifest.json`:** deklaruje pakiety Unity. Osiem pakietów `com.matpom.*` jest osadzonych; katalog źródeł i pochodzenia: `Packages/studio-libraries.json`. Lock zachowuje dotychczasowe wersje Unity oraz przechodzi weryfikację w czystym imporcie.
 * **`ProjectSettings/ProjectVersion.txt`:** wymagana wersja instalacji Unity Editor.
-* **`studio.ps1`:** lokalna instalacja, test importu, testy `-batchmode` oraz kodowanie MP4. `scripts/encode_video.py` montuje ukończone sekwencje PNG poza Unity, z kontrolą integralności i zachowaniem masterów.
+* **`studio.ps1`:** lokalna instalacja, test importu, testy `-batchmode` oraz kodowanie MP4. `scripts/encode_video.py` weryfikuje zapisane zdjęcia i montuje ukończone sekwencje PNG poza Unity, z kontrolą integralności i zachowaniem masterów.
 
 ## 2. Moduły w jednym repozytorium
 

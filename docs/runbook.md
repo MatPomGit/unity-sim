@@ -8,6 +8,8 @@
 
 `-Action Test` uruchamia import i weryfikację zasobów bez modyfikacji istniejących. Kiedy Unity nie startuje, otwórz log z `outputs/`, sprawdź wersję Editora, licencję i rozwiązywanie pakietów. Nie wyłączaj zabezpieczeń pakietów. Wszelkie dodatkowe integracje wymagają osobnego odbioru.
 
+Kontrola: `studio.ps1 -Action VerifyRenders -ReceiptPath ...`.
+
 Film MP4: `studio.ps1 -Action Encode -ReceiptPath <ścieżka-do-receipt.json>` korzysta z lokalnego FFmpeg (PATH lub `-FFmpegPath`) i Pythona (`py.exe`). Sprawdza integralność dokładnie tych bajtów PNG, które przekazuje encoderowi, wymiary i liczbę klatek. Nie wymaga uruchomienia Unity. Koduje H.264 (CRF 18, yuv420p), bez dźwięku. Master PNG pozostaje nietknięty.
 
 Montaż: Tools > Cinematic > Studio > Montage. Dodaj receipt.json (Add completed clip), ustaw kolejność (Up/Down, Remove), kliknij Encode selected clips to MP4. Python i FFmpeg na PATH. Do końca nie zamykaj Unity ani nie przeładowuj skryptów. Panel poda wynik.

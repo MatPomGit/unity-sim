@@ -42,6 +42,16 @@ class StudioTests(unittest.TestCase):
         for name in names:
             self.assertEqual(json.loads((ROOT / 'Packages' / name / 'package.json').read_text())['name'], name)
 
+    def test_verify_renders_dispatches_before_unity_and_without_ffmpeg(self):
+        script = (ROOT / 'studio.ps1').read_text()
+        block = script.split("if ($Action -in @('Encode','VerifyRenders'))", 1)[1].split('$version =', 1)[0]
+        self.assertIn("if ($Action -eq 'VerifyRenders')", block)
+        self.assertIn("$encoderArgs += '--verify-only'", block)
+        self.assertLess(block.index('} else {'), block.index('Get-Command ffmpeg.exe'))
+        self.assertIn("$encoderArgs += @('--') + $ReceiptPath", block)
+        self.assertIn('if ($LASTEXITCODE -ne 0)', block)
+        self.assertIn('return', block)
+
     def test_model_intake_is_local_and_batch_callable(self):
         script = (ROOT / 'studio.ps1').read_text()
         self.assertIn("'PrepareModels'", script)

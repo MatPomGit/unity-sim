@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Initialize','ConfigureProfiles','PrepareAll','NewWorkspace','Open','Test','EditTests','PlayTests','Execute','RenderPreview','RenderReview','RenderFilm','PrepareModels','PrepareCharacters','PrepareVehicles','GenerateLandscape','GenerateVfx','GenerateMaterials','ImportVisuals','Encode')][string]$Action = 'Open',
+    [ValidateSet('Check','Initialize','ConfigureProfiles','PrepareAll','NewWorkspace','Open','Test','EditTests','PlayTests','Execute','RenderPreview','RenderReview','RenderFilm','PrepareModels','PrepareCharacters','PrepareVehicles','GenerateLandscape','GenerateVfx','GenerateMaterials','ImportVisuals','Encode','VerifyRenders')][string]$Action = 'Open',
     [string]$UnityEditorPath = $env:UNITY_EDITOR_PATH,
     [string[]]$ReceiptPath,
     [string]$FFmpegPath,
@@ -16,15 +16,21 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-if ($Action -eq 'Encode') {
+if ($Action -in @('Encode','VerifyRenders')) {
     if (-not $ReceiptPath) { throw 'Supply -ReceiptPath (one or more completed shot receipts).' }
-    if (-not $FFmpegPath) { $FFmpegPath = (Get-Command ffmpeg.exe -ErrorAction Stop).Source }
-    $FFmpegPath = (Resolve-Path -LiteralPath $FFmpegPath).Path
     $launcher = Get-Command py.exe -ErrorAction Stop
     $encoder = Join-Path $root 'scripts/encode_video.py'
-    $encoderArgs = @($encoder, '--root', (Join-Path $root 'renders'), '--ffmpeg', $FFmpegPath, '--') + $ReceiptPath
+    $encoderArgs = @($encoder, '--root', (Join-Path $root 'renders'))
+    if ($Action -eq 'VerifyRenders') {
+        $encoderArgs += '--verify-only'
+    } else {
+        if (-not $FFmpegPath) { $FFmpegPath = (Get-Command ffmpeg.exe -ErrorAction Stop).Source }
+        $FFmpegPath = (Resolve-Path -LiteralPath $FFmpegPath).Path
+        $encoderArgs += @('--ffmpeg', $FFmpegPath)
+    }
+    $encoderArgs += @('--') + $ReceiptPath
     & $launcher.Source @encoderArgs
-    if ($LASTEXITCODE -ne 0) { throw 'Encoding failed. PNG originals remain unchanged.' }
+    if ($LASTEXITCODE -ne 0) { throw "$Action failed. PNG originals remain unchanged." }
     return
 }
 $version = ((Get-Content (Join-Path $root 'ProjectSettings\ProjectVersion.txt') -First 1) -split ':',2)[1].Trim()

@@ -4,6 +4,8 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 
 ## Unreleased
 
+* Dodano `VerifyRenders`: lokalna kontrola integralności zdjęć i sekwencji PNG bez Unity, FFmpeg ani zapisu plików. Wynik JSON obejmuje parametry i SHA-256 dowodów źródłowych.
+
 * Uproszczono przygotowanie i weryfikację workspace: jeden odczyt sygnatury pakietów na przeszukanie, wspólna kontrola trzech kolejek i zabezpieczenie niezapisanych scen. Launcher współdzieli ścieżkę uruchamiania generatorów; polecenia i formaty pozostają bez zmian.
 
 * Kodowanie MP4 i montaż: zgodność obliczania SHA-256 z Pythonem 3.10, bez zmiany formatu ani zasad integralności.
