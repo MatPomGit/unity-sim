@@ -1,6 +1,8 @@
 using NUnit.Framework;
 using UnityEngine;
 using UnityEditor;
+using UnityEngine.Playables;
+using UnityEngine.Timeline;
 
 namespace MatPom.Vfx.Editor.Tests
 {
@@ -127,6 +129,81 @@ namespace MatPom.Vfx.Editor.Tests
             }
         }
 
+        [TestCase(VfxKind.Mist)]
+        [TestCase(VfxKind.Rain)]
+        public void NativeTimelineRepeatsGeneratedEffectAfterSeek(VfxKind kind)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (!shader) Assert.Ignore("URP required.");
+            var preset = ScriptableObject.CreateInstance<VfxPreset>();
+            var material = new Material(shader);
+            var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            var owner = new GameObject("VFX Timeline test");
+            ParticleSystem effect = null;
+            ControlTrack track = null;
+            ControlPlayableAsset control = null;
+            PlayableDirector director = null;
+            try
+            {
+                preset.kind = kind;
+                preset.seed = 123456;
+                effect = VfxBuilder.CreateEffect(preset, material);
+                track = timeline.CreateTrack<ControlTrack>(null, "Timed particles");
+                var clip = track.CreateDefaultClip();
+                clip.start = .5;
+                clip.duration = 4;
+                control = (ControlPlayableAsset)clip.asset;
+                control.sourceGameObject = new ExposedReference<GameObject> { defaultValue = effect.gameObject };
+                control.active = false;
+                control.updateParticle = true;
+                control.updateDirector = false;
+                control.updateITimeControl = false;
+                control.searchHierarchy = false;
+                control.particleRandomSeed = 123456;
+
+                director = owner.AddComponent<PlayableDirector>();
+                director.playOnAwake = false;
+                director.timeUpdateMode = DirectorUpdateMode.Manual;
+                director.extrapolationMode = DirectorWrapMode.Hold;
+                director.playableAsset = timeline;
+                director.RebuildGraph();
+
+                director.time = 0;
+                director.Evaluate();
+                Assert.AreEqual(0, effect.particleCount, "Before the authored clip.");
+                director.time = 2.5;
+                director.Evaluate();
+                var first = new ParticleSystem.Particle[effect.main.maxParticles];
+                int count = effect.GetParticles(first);
+                Assert.Greater(count, 0, "Control Track must actually emit particles.");
+                director.time = 3.5;
+                director.Evaluate();
+                director.time = 0;
+                director.Evaluate();
+                director.time = 2.5;
+                director.Evaluate();
+                var replay = new ParticleSystem.Particle[effect.main.maxParticles];
+                Assert.AreEqual(count, effect.GetParticles(replay), "Same authored time after backward seek.");
+                for (int i = 0; i < count; i++)
+                {
+                    Assert.AreEqual(first[i].randomSeed, replay[i].randomSeed);
+                    Assert.That(Vector3.Distance(first[i].position, replay[i].position), Is.LessThan(.001f));
+                }
+                Assert.IsFalse(effect.main.playOnAwake);
+            }
+            finally
+            {
+                if (director) director.Stop();
+                Object.DestroyImmediate(owner);
+                if (effect) Object.DestroyImmediate(effect.gameObject);
+                if (control) Object.DestroyImmediate(control);
+                if (track) Object.DestroyImmediate(track);
+                Object.DestroyImmediate(timeline);
+                Object.DestroyImmediate(material);
+                Object.DestroyImmediate(preset);
+            }
+        }
+
         [TestCase(VfxKind.Campfire)]
         [TestCase(VfxKind.Mist)]
         [TestCase(VfxKind.Dust)]
@@ -147,6 +224,10 @@ namespace MatPom.Vfx.Editor.Tests
                 effect = VfxBuilder.CreateEffect(p, material);
                 Assert.IsFalse(effect.useAutoRandomSeed);
                 Assert.IsFalse(effect.main.playOnAwake);
+                Assert.IsFalse(effect.main.prewarm);
+                Assert.IsFalse(effect.main.useUnscaledTime);
+                Assert.AreEqual(1f, effect.main.simulationSpeed);
+                Assert.AreEqual(ParticleSystemCullingMode.AlwaysSimulate, effect.main.cullingMode);
                 Assert.LessOrEqual(effect.main.maxParticles, VfxBuilder.ParticleCap(p.quality));
                 Assert.IsFalse(effect.collision.enabled); Assert.IsFalse(effect.trigger.enabled);
                 Assert.IsFalse(effect.subEmitters.enabled);

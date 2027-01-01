@@ -22,6 +22,8 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 * Pełny render Review 1080p oraz uwzględnienie źródeł osadzonych pakietów przy identyfikacji workspace i wznowieniu renderu.
 * Wspólna roadmapa zachowuje pozostałe istotne kryteria pakietów; ich instrukcje prowadzą do jednego zestawu dowodów i dokumentacji Studio.
 
+* VFX: jawna konfiguracja czasu i cullingu nowych prefabów, ostrzeżenia preflight o ryzyku synchronizacji oraz test natywnego Timeline Control Track przy przewijaniu.
+
 ## 1.0.0
 
 * Pierwsze stabilne wydanie Unity Studio (Unity `6000.7.1f1`, URP `17.7.0`, Recorder `5.1.8`) zweryfikowane na Windows / NVIDIA GeForce RTX 4080 (`-force-d3d11`): `EditMode` 79/79 (9 assembly), `PlayMode` 2/2, `PrepareAll`, `Preview`/`1080p`/`Film 4K`/`Photo 4K`, `M2.3`, `VehicleStudy`, benchmark `M4.1` (p95 `6,900 ms`), 10 s `M4.2` oraz odbiór 3 scen referencyjnych (`GardenStudy`, `Landscape.unity`, `Showcase.unity`).

@@ -1,7 +1,8 @@
 {
   "name": "MatPom.Vfx.Editor.Tests",
   "references": [
-    "MatPom.Vfx.Editor"
+    "MatPom.Vfx.Editor",
+    "Unity.Timeline"
   ],
   "includePlatforms": [
     "Editor"

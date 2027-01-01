@@ -6,4 +6,6 @@ Po przerwaniu ponów kolejkę: ukończone, niezmienione ujęcia są pomijane po 
 
 Studio > Camera optics: Clean/Wide/Film, wybrana kamera i globalny Volume, kopia profilu. Po nagraniu opcjonalną obróbkę zapewnia osadzony pakiet com.matpom.imaging wykorzystujący publiczne ReadVerified. Moduły 0.2.0 działają bez AI; zależność URP 17.7.0.
 
+Preflight identyfikuje aktywne efekty z losowym ziarnem. Dla efektów autoplay ostrzega także o ryzyku niezależnej emisji, prewarm, nieskalowanym czasie i zatrzymaniu poza kadrem. Ostrzeżenia nie zmieniają scen i nie potwierdzają bindingów Timeline. Dla efektów czasowych użyj Control Track oraz stałego ziarna.
+
 Bieżące dowody integracji i odbioru: [testy Studio](../../docs/testing.md). Plan rozwoju: [roadmapa Studio](../../ROADMAP.md).

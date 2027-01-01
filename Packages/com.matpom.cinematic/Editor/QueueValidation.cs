@@ -122,9 +122,23 @@ namespace MatPom.Cinematic.Editor
                 }
             }
 
-            if (shot.warmupFrames > 0 && Components<ParticleSystem>(scene)
-                .Any(ps => ps.gameObject.activeInHierarchy && ps.main.playOnAwake))
-                report.warnings.Add(label + "Autoplay particles can advance before recording. Use authored Timeline control for timed effects.");
+            foreach (var ps in Components<ParticleSystem>(scene).Where(p => p.gameObject.activeInHierarchy))
+            {
+                var mainModule = ps.main;
+                string particleLabel = label + "Particle system '" + ps.name + "': ";
+                if (ps.useAutoRandomSeed)
+                    report.warnings.Add(particleLabel + "Automatic random seed; use a fixed seed or an explicit Timeline Control Track seed.");
+                if (!mainModule.playOnAwake) continue;
+                if (shot.warmupFrames > 0 || directors.Length > 0)
+                    report.warnings.Add(particleLabel + "Autoplay can advance independently of recording or Timeline. Use authored Timeline control for timed effects.");
+                if (mainModule.prewarm)
+                    report.warnings.Add(particleLabel + "Particle prewarm can populate the effect before the authored start.");
+                if (mainModule.useUnscaledTime)
+                    report.warnings.Add(particleLabel + "Unscaled time can diverge from authored playback time.");
+                if (mainModule.cullingMode != ParticleSystemCullingMode.AlwaysSimulate &&
+                    (mainModule.loop || mainModule.cullingMode != ParticleSystemCullingMode.Automatic))
+                    report.warnings.Add(particleLabel + "Offscreen culling can pause particle simulation; consider Always Simulate for timed effects.");
+            }
             if (shot.warmupFrames > 0 && Components<Animator>(scene)
                 .Any(animator => Active(animator) && animator.runtimeAnimatorController))
                 report.warnings.Add(label + "An Animator controller can advance during warm-up; verify authored motion timing.");

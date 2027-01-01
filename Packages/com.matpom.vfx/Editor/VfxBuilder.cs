@@ -112,6 +112,11 @@ namespace MatPom.Vfx.Editor
             main.duration = p.duration;
             main.loop = p.kind != VfxKind.DecorativeFlash;
             main.playOnAwake = false;
+            // Keep authored timing independent of camera visibility and wall-clock time.
+            main.prewarm = false;
+            main.useUnscaledTime = false;
+            main.simulationSpeed = 1f;
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
             main.maxParticles = ParticleCap(p.quality);
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.gravityModifier = 0;
