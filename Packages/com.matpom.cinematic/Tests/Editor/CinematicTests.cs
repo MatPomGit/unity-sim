@@ -99,6 +99,56 @@ namespace MatPom.Cinematic.Editor.Tests
         }
 
         [Test]
+        public void ProfileBenchmarkKeepsCaptureParametersConstant()
+        {
+            var shots = MatPom.Cinematic.Editor.RenderQueue.ProfileBenchmarkShots(null);
+            CollectionAssert.AreEqual(new[] { CinematicMode.Draft, CinematicMode.LookDev, CinematicMode.Film, CinematicMode.Photo },
+                Array.ConvertAll(shots, shot => shot.mode));
+            CollectionAssert.AreEqual(new[] { "benchmark-draft", "benchmark-lookdev", "benchmark-film", "benchmark-photo" },
+                Array.ConvertAll(shots, shot => shot.id));
+            foreach (var shot in shots)
+            {
+                Assert.AreEqual(120, shot.frames);
+                Assert.AreEqual(30, shot.fps);
+                Assert.AreEqual(1920, shot.width);
+                Assert.AreEqual(1080, shot.height);
+                Assert.AreEqual(30, shot.warmupFrames);
+            }
+        }
+
+        [Test]
+        public void OptionalTimingCollectionDoesNotPropagateFailure()
+        {
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, "[Cinematic] Timing collection unavailable: test");
+            Assert.DoesNotThrow(() => QueueRunner.TryCollectTiming(() => throw new IOException("test")));
+        }
+
+        [Test]
+        public void TimingSidecarBindsReceiptAndNeverOverwrites()
+        {
+            WriteFrame(0);
+            WriteFrame(1);
+            FrameSequence.Seal(directory, "test", 2, 4, 4, 30);
+            string receipt = Path.Combine(directory, "receipt.json");
+            var timing = new QueueRunner.ShotTiming
+            {
+                fingerprint = "test", frames = 2, width = 4, height = 4, fps = 30,
+                mode = "Film", captureMilliseconds = 99
+            };
+            QueueRunner.WriteTiming(directory, timing);
+            string sidecar = Path.Combine(directory, "timing.json");
+            string original = File.ReadAllText(sidecar);
+            var parsed = JsonUtility.FromJson<QueueRunner.ShotTiming>(original);
+            using var sha = SHA256.Create();
+            Assert.AreEqual(BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(receipt))).Replace("-", "").ToLowerInvariant(), parsed.receiptSha256);
+            Assert.AreEqual(99d, parsed.captureMilliseconds);
+            timing.captureMilliseconds = 100;
+            Assert.Throws<IOException>(() => QueueRunner.WriteTiming(directory, timing));
+            Assert.AreEqual(original, File.ReadAllText(sidecar));
+            Assert.IsTrue(FrameSequence.Verify(directory, "test", 2, 4, 4, 30));
+        }
+
+        [Test]
         public void SequenceRequiresContiguousDecodableFramesAndMatchingReceipt()
         {
             WriteFrame(0);
