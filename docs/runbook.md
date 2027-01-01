@@ -8,13 +8,7 @@
 
 `-Action Test` uruchamia import i weryfikację zasobów bez modyfikacji istniejących. Kiedy Unity nie startuje, otwórz log z `outputs/`, sprawdź wersję Editora, licencję i rozwiązywanie pakietów. Nie wyłączaj zabezpieczeń pakietów. Wszelkie dodatkowe integracje wymagają osobnego odbioru.
 
-Kontrola ukończonych renderów bez kodowania i bez uruchamiania Unity:
-
-```powershell
-.\studio.ps1 -Action VerifyRenders -ReceiptPath @('renders/shot-a/receipt.json','renders/photo/receipt.json')
-```
-
-Polecenie wymaga wyłącznie Pythona. Weryfikuje liczbę, kolejność i nazwy plików, SHA-256, rozmiary w bajtach oraz wymiary z nagłówków PNG. Akceptuje pojedyncze zdjęcia i różne rozdzielczości lub FPS w jednym sprawdzeniu. Zwraca JSON dopiero po sprawdzeniu wszystkich wskazanych dowodów; przy błędzie kończy się kodem różnym od zera. Nie dekoduje ponownie obrazów i nie ocenia ich jakości wizualnej. Nie zapisuje ani nie modyfikuje plików. Nie zmieniaj źródłowych klatek i dowodów w czasie kontroli; wynik dotyczy bajtów odczytanych podczas weryfikacji.
+Kontrola: `studio.ps1 -Action VerifyRenders -ReceiptPath ...`.
 
 Film MP4: `studio.ps1 -Action Encode -ReceiptPath <ścieżka-do-receipt.json>` korzysta z lokalnego FFmpeg (PATH lub `-FFmpegPath`) i Pythona (`py.exe`). Sprawdza integralność dokładnie tych bajtów PNG, które przekazuje encoderowi, wymiary i liczbę klatek. Nie wymaga uruchomienia Unity. Koduje H.264 (CRF 18, yuv420p), bez dźwięku. Master PNG pozostaje nietknięty.
 

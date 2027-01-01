@@ -51,6 +51,16 @@ powershell -NoProfile -File .\studio.ps1 -Action Encode -ReceiptPath <ścieżka-
 
 Skrypt weryfikuje hashe, kolejność, wymiary, `fps` i liczbę zakodowanych klatek. Jeden klip zapisuje `film.mp4` obok źródeł. W panelu Tools > Cinematic > Studio dodaj gotowe klipy w sekcji Montage, ustaw kolejność i wybierz Encode selected clips to MP4. Możesz też podać ich `receipt.json` w kolejności montażu (patrz runbook). Nie nadpisuje PNG ani istniejących filmów. Zdjęcia pozostają w PNG.
 
+### Kontrola renderów
+
+Kontrola ukończonych renderów bez kodowania i bez uruchamiania Unity:
+
+```powershell
+.\studio.ps1 -Action VerifyRenders -ReceiptPath @('renders/shot-a/receipt.json','renders/photo/receipt.json')
+```
+
+Polecenie wymaga wyłącznie Pythona. Weryfikuje liczbę, kolejność i nazwy plików, SHA-256, rozmiary w bajtach oraz wymiary z nagłówków PNG. Akceptuje pojedyncze zdjęcia i różne rozdzielczości lub FPS w jednym sprawdzeniu. Zwraca JSON dopiero po sprawdzeniu wszystkich wskazanych dowodów; przy błędzie kończy się kodem różnym od zera. Nie dekoduje ponownie obrazów i nie ocenia ich jakości wizualnej. Nie zapisuje ani nie modyfikuje plików. Nie zmieniaj źródłowych klatek i dowodów w czasie kontroli; wynik dotyczy bajtów odczytanych podczas weryfikacji.
+
 Szczegółowa procedura operacyjna: [docs/runbook.md](docs/runbook.md).
 
 ### Profile renderowania
