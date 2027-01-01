@@ -2,7 +2,7 @@
 
 Plan wspólny Unity Studio i jego bibliotek, 2026-12-24. Cel: lokalne studio filmowe, jedno środowisko edycji i rejestracji, bez konieczności pracy w czasie rzeczywistym podczas finalnego renderu. Zachowaj KISS, URP i standard metrów; brak nowego renderera, serwera czy rozbudowy bibliotek na zapas.
 
-Historyczny stan bazowy (24.12): Studio 0.3.0, Editor 6000.7.1f1 z ProjectVersion.txt, URP 17.7.0, Recorder 5.1.8. Sześć pakietów przypiętych do commitów. Dwa piny równe main, cztery wcześniejsze piny mają identyczne drzewa. CI Studio 40/40 EditMode i 1/1 PlayMode na Linux/llvmpipe. Windows/RTX 4080 i rejestracja Recorder na rzeczywistym GPU: NOT_RUN. Nie utożsamiaj testów z jakością finalnego obrazu. Wydanie 1.0.0 odebrano na Windows; dla kandydata 1.1.0 obowiązują M7.3–M7.4.
+Historyczny stan bazowy (24.12): Studio 0.3.0, Editor 6000.7.1f1 z ProjectVersion.txt, URP 17.7.0, Recorder 5.1.8. Sześć pakietów przypiętych do commitów. Dwa piny równe main, cztery wcześniejsze piny mają identyczne drzewa. CI Studio 40/40 EditMode i 1/1 PlayMode na Linux/llvmpipe. Windows/RTX 4080 i rejestracja Recorder na rzeczywistym GPU: NOT_RUN. Nie utożsamiaj testów z jakością finalnego obrazu. Wydanie 1.0.0 odebrano na Windows; dla kandydata 1.2.0 obowiązują M7.3–M7.4.
 
 Zadania w Issues, wersje w Milestones, jeden PR na spójny etap. Odhaczaj tylko potwierdzone kryteria z dowodem. Postęp: `python scripts/roadmap_progress.py` mierzy udział spełnionych kryteriów, nie nakład ani jakość.
 

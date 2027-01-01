@@ -1,4 +1,4 @@
-"""Encode sealed Studio PNG sequences without changing their source files."""
+"""Verify or encode sealed Studio PNG sequences without changing their source files."""
 
 import argparse
 import hashlib
@@ -38,7 +38,7 @@ def local_path(path, root):
     return path
 
 
-def read_receipt(path, root):
+def read_receipt(path, root, *, for_video=True):
     path = local_path(path, root)
     if path.name != 'receipt.json' or not path.is_file():
         raise ValueError('Expected receipt.json inside renders/.')
@@ -48,10 +48,12 @@ def read_receipt(path, root):
         raise ValueError('Invalid receipt fields.')
     frames, width, height, fps = (receipt[k] for k in ('frames', 'width', 'height', 'fps'))
     files = receipt.get('files')
-    if (receipt['schema'] != 1 or frames < 2 or not isinstance(files, list) or len(files) != frames
-            or not 1 <= fps <= 120 or min(width, height) < 2 or width % 2 or height % 2
+    if (receipt['schema'] != 1 or frames < 1 or not isinstance(files, list) or len(files) != frames
+            or not 1 <= fps <= 120 or min(width, height) < 1
             or not isinstance(receipt.get('fingerprint'), str) or not receipt['fingerprint']):
-        raise ValueError('Invalid video receipt; photos do not require encoding.')
+        raise ValueError('Invalid render receipt.')
+    if for_video and (frames < 2 or min(width, height) < 2 or width % 2 or height % 2):
+        raise ValueError('Invalid video receipt; photos and odd dimensions cannot be encoded.')
     expected = [f'frame_{i:04d}.png' for i in range(frames)]
     if sorted(p.name for p in path.parent.iterdir() if p.suffix.lower() == '.png') != sorted(expected):
         raise ValueError('Unexpected or missing PNG frames.')
@@ -75,6 +77,37 @@ def frame_bytes(path, frame, root, dimensions):
             or struct.unpack('>II', data[16:24]) != dimensions):
         raise ValueError(f'Invalid PNG size: {frame["name"]}')
     return data
+
+
+def verify_receipts(receipt_paths, root):
+    """Check sealed frame bytes and dimensions without decoding or writing files."""
+    root = Path(os.path.abspath(root))
+    results = []
+    for path in receipt_paths:
+        try:
+            path, receipt_hash, receipt = read_receipt(path, root, for_video=False)
+            dimensions = (receipt['width'], receipt['height'])
+            for frame in receipt['files']:
+                frame_bytes(path, frame, root, dimensions)
+        except (OSError, ValueError, TypeError) as error:
+            raise ValueError(f'{path}: {error}') from error
+        results.append({
+            'receipt': path.relative_to(root).as_posix(),
+            'receipt_sha256': receipt_hash,
+            'fingerprint': receipt['fingerprint'],
+            'frames': receipt['frames'],
+            'width': dimensions[0],
+            'height': dimensions[1],
+            'fps': receipt['fps'],
+        })
+    if not results:
+        raise ValueError('Supply at least one receipt.')
+    # Check every receipt again after all frame snapshots have been read.
+    for result in results:
+        path = local_path(root / result['receipt'], root)
+        if file_digest(path) != result['receipt_sha256']:
+            raise ValueError(f'Receipt changed during verification: {path}')
+    return results
 
 
 def encode(receipt_paths, root, ffmpeg):
@@ -140,11 +173,16 @@ def encode(receipt_paths, root, ffmpeg):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, required=True)
-    parser.add_argument('--ffmpeg', type=Path, required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument('--ffmpeg', type=Path)
+    action.add_argument('--verify-only', action='store_true')
     parser.add_argument('receipts', nargs='+', type=Path)
     args = parser.parse_args()
     try:
-        print(f'Encoded: {encode(args.receipts, args.root, args.ffmpeg)}')
+        if args.verify_only:
+            print(json.dumps(verify_receipts(args.receipts, args.root), indent=2))
+        else:
+            print(f'Encoded: {encode(args.receipts, args.root, args.ffmpeg)}')
     except (OSError, ValueError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f'{error}\n')
 
