@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Text;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -26,6 +28,62 @@ namespace MatPom.Cinematic.Editor
         static QualityScope quality;
         static PlayableDirector director;
         static int readyFrame;
+        static Stopwatch timingClock;
+        static ShotTiming shotTiming;
+
+        [Serializable]
+        internal sealed class ShotTiming
+        {
+            public int schema = 1;
+            public string fingerprint, attemptId, shotId, mode, sceneGuid, sceneHash, profilesHash, environmentHash, receiptSha256;
+            public string unityVersion, graphicsDevice, graphicsApi, graphicsDriver, operatingSystem, processor;
+            public int graphicsMemoryCapacityMB, frames, width, height, fps, warmupFrames;
+            public double warmupMilliseconds, recorderSetupMilliseconds, captureMilliseconds;
+        }
+
+        // The sidecar is independent of receipt schema and is never overwritten.
+        internal static void WriteTiming(string directory, ShotTiming timing)
+        {
+            if (timing == null || string.IsNullOrEmpty(timing.fingerprint) ||
+                timing.frames < 1 || timing.captureMilliseconds <= 0 ||
+                double.IsNaN(timing.captureMilliseconds) || double.IsInfinity(timing.captureMilliseconds))
+                throw new ArgumentException("Invalid capture timing.");
+            using (var sha = SHA256.Create())
+            using (var receipt = File.OpenRead(Path.Combine(directory, "receipt.json")))
+                timing.receiptSha256 = BitConverter.ToString(sha.ComputeHash(receipt)).Replace("-", "").ToLowerInvariant();
+            using var stream = new FileStream(Path.Combine(directory, "timing.json"), FileMode.CreateNew, FileAccess.Write);
+            using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+            writer.Write(JsonUtility.ToJson(timing, true));
+        }
+
+        // Collection and serialization are best effort; never abort a valid render for telemetry.
+        internal static void TryCollectTiming(Action action)
+        {
+            try { action(); }
+            catch (Exception ex)
+            {
+                timingClock = null;
+                shotTiming = null;
+                Debug.LogWarning("[Cinematic] Timing collection unavailable: " + ex.Message);
+            }
+        }
+
+        static void SaveCompletedTiming()
+        {
+            try
+            {
+                var timing = JsonUtility.FromJson<ShotTiming>(Get("timing"));
+                if (timing == null || timing.fingerprint != Get("fingerprint") ||
+                    timing.attemptId != Path.GetFileName(Get("attempt")))
+                    throw new InvalidDataException("Capture timing unavailable or stale.");
+                WriteTiming(Get("attempt"), timing);
+            }
+            catch (Exception ex)
+            {
+                // A failed optional benchmark report must not invalidate sealed PNGs.
+                Debug.LogWarning("[Cinematic] Timing report unavailable: " + ex.Message);
+            }
+        }
         static string Get(string name) => SessionState.GetString(Key + name, "");
         static void Set(string name, string value) => SessionState.SetString(Key + name, value);
         static int Index { get => SessionState.GetInt(Key + "index", 0); set => SessionState.SetInt(Key + "index", value); }
@@ -179,6 +237,11 @@ namespace MatPom.Cinematic.Editor
                     var attempt = Path.Combine(root, "attempt-" + Guid.NewGuid().ToString("N"));
                     Directory.CreateDirectory(attempt);
                     Set("attempt", attempt);
+                    TryCollectTiming(() =>
+                    {
+                        Set("timing", "");
+                        Set("timingEnvironment", Path.GetFileName(attempt) + "|" + Hash128.Compute(envPrefix));
+                    });
                     Set("fingerprint", fingerprint);
                     Set("shotSignature", ShotSignature(queue, shot));
                     Set("status", "Rendering " + shot.id);
@@ -223,6 +286,7 @@ namespace MatPom.Cinematic.Editor
                         if (Fingerprint(queue, shot) != Get("fingerprint"))
                             throw new InvalidOperationException("Shot dependencies changed during recording; result not sealed.");
                         FrameSequence.Seal(Get("attempt"), Get("fingerprint"), shot.frames, shot.width, shot.height, shot.fps);
+                        SaveCompletedTiming();
                         Index++;
                         Set("phase", "next");
                         EditorApplication.delayCall += Next;
@@ -257,6 +321,28 @@ namespace MatPom.Cinematic.Editor
                 director.Evaluate();
                 director.Pause();
             }
+            TryCollectTiming(() =>
+            {
+                string attemptId = Path.GetFileName(Get("attempt"));
+                string context = Get("timingEnvironment");
+                if (!context.StartsWith(attemptId + "|", StringComparison.Ordinal))
+                    throw new InvalidDataException("Timing environment unavailable or stale.");
+                string scenePath = AssetDatabase.GetAssetPath(shot.scene);
+                shotTiming = new ShotTiming
+                {
+                    fingerprint = Get("fingerprint"), attemptId = attemptId, shotId = shot.id, mode = shot.mode.ToString(),
+                    sceneGuid = AssetDatabase.AssetPathToGUID(scenePath),
+                    sceneHash = AssetDatabase.GetAssetDependencyHash(scenePath).ToString(),
+                    profilesHash = AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(queue.profiles)).ToString(),
+                    environmentHash = context.Substring(attemptId.Length + 1),
+                    unityVersion = Application.unityVersion, graphicsDevice = SystemInfo.graphicsDeviceName,
+                    graphicsApi = SystemInfo.graphicsDeviceType.ToString(), graphicsDriver = SystemInfo.graphicsDeviceVersion,
+                    graphicsMemoryCapacityMB = SystemInfo.graphicsMemorySize, operatingSystem = SystemInfo.operatingSystem,
+                    processor = SystemInfo.processorType, frames = shot.frames, width = shot.width, height = shot.height,
+                    fps = shot.fps, warmupFrames = shot.warmupFrames
+                };
+                timingClock = Stopwatch.StartNew();
+            });
             readyFrame = Time.frameCount + shot.warmupFrames;
             Set("phase", "warming");
         }
@@ -268,6 +354,12 @@ namespace MatPom.Cinematic.Editor
         static void StartRecorder()
         {
             var shot = CurrentShot(CurrentQueue());
+            TryCollectTiming(() =>
+            {
+                if (shotTiming == null || timingClock == null) return;
+                shotTiming.warmupMilliseconds = timingClock.Elapsed.TotalMilliseconds;
+                timingClock.Restart();
+            });
             if (director)
             {
                 director.time = 0;
@@ -292,6 +384,12 @@ namespace MatPom.Cinematic.Editor
             controllerSettings.AddRecorderSettings(imageSettings);
             controller = new RecorderController(controllerSettings);
             controller.PrepareRecording();
+            TryCollectTiming(() =>
+            {
+                if (shotTiming == null || timingClock == null) return;
+                shotTiming.recorderSetupMilliseconds = timingClock.Elapsed.TotalMilliseconds;
+                timingClock.Restart();
+            });
             if (!controller.StartRecording()) throw new InvalidOperationException("Recorder failed to start.");
             if (director) director.Play();
             Set("phase", "capturing");
@@ -310,6 +408,12 @@ namespace MatPom.Cinematic.Editor
                 if (Get("phase") != "capturing" || controller == null) return;
                 if (!controller.IsRecording())
                 {
+                    TryCollectTiming(() =>
+                    {
+                        if (shotTiming == null || timingClock == null) return;
+                        shotTiming.captureMilliseconds = timingClock.Elapsed.TotalMilliseconds;
+                        Set("timing", JsonUtility.ToJson(shotTiming));
+                    });
                     Set("phase", "verify");
                     EditorApplication.ExitPlaymode();
                 }
@@ -349,6 +453,8 @@ namespace MatPom.Cinematic.Editor
             Attempt(() => { quality?.Dispose(); });
             quality = null;
             director = null;
+            timingClock = null;
+            shotTiming = null;
             return ok;
         }
 
@@ -359,6 +465,7 @@ namespace MatPom.Cinematic.Editor
             {
                 var savedScenes = Get("scenes");
                 Set("queue", ""); Set("phase", ""); Set("scenes", ""); Set("queueHash", ""); Set("queueSignature", ""); Set("shotSignature", "");
+                TryCollectTiming(() => { Set("timing", ""); Set("timingEnvironment", ""); });
                 Set("status", message);
                 try
                 {

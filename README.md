@@ -74,6 +74,16 @@ Szczegółowa procedura operacyjna: [docs/runbook.md](docs/runbook.md).
 
 Wszystkie profile mają zasoby postprocessingu i HDR grading (ACES w scenie). Film/Photo renderują natywnie. Draft ogranicza koszt przez skalę, prostsze cienie i brak kopii głębi/koloru. Zastosuj ustawienia do istniejących profili poleceniem `studio.ps1 -Action ConfigureProfiles` przy zamkniętym Unity lub menu `Tools > Studio > Apply Recommended Profiles`. Operacja zmienia tylko wskazane właściwości czterech profili Studio; zwykłe Initialize zachowuje własne ustawienia. [Szczegóły](docs/runbook.md).
 
+### Benchmark profili renderowania
+
+Wybierz zapisany asset sceny (np. własną scenę VFX sterowaną Timeline) i użyj Tools > Studio > Create Profile Benchmark Queue. Otwórz utworzoną kolejkę w Tools > Cinematic > Studio, sprawdź preflight i uruchom Render / resume. Kolejka rejestruje 120 klatek 1920 × 1080 przy 30 FPS i 30 klatkach rozgrzewania dla każdego z czterech profili; Photo celowo rejestruje sekwencję. Ścieżka katalogu wyników jest w Console. Każde powtórzenie rozpocznij od nowej kolejki, ponieważ wznowienie pomija ukończone ujęcia.
+
+```powershell
+py scripts/report_profile_benchmark.py "renders/<GUID-kolejki>"
+```
+
+Porównanie odrzuca brakujące lub zdublowane raporty timing.json, różnice sceny, środowiska, ustawień, sprzętu i hashy receipt. Czas ścienny Recorder obejmuje renderowanie i zapis PNG, nie stanowi pomiaru GPU ani p95 klatek. Użyj osobno Unity Profiler i obserwacji VRAM na docelowej maszynie. Porównuj tę samą scenę przy stałym ziarnie i warunkach; kolejkę bez efektów wykonaj osobno jako bazę kosztu VFX. Nie zmieniaj jakości na podstawie pojedynczego pomiaru.
+
 ## Moduły osadzone w projekcie
 
 Wszystkie osiem pakietów UPM znajduje się w `Packages/com.matpom.*/`. Jeden klon zawiera kod, metadane, licencje i testy. Nagrywanie obsługuje [cinematic](Packages/com.matpom.cinematic); pozostałe moduły zachowują własne API.

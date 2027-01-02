@@ -10,6 +10,8 @@ Wszystkie istotne zmiany użytkowe w repozytorium `MatPomGit/unity-studio`.
 
 * Uproszczono przygotowanie i weryfikację workspace: jeden odczyt sygnatury pakietów na przeszukanie, wspólna kontrola trzech kolejek i zabezpieczenie niezapisanych scen. Launcher współdzieli ścieżkę uruchamiania generatorów; polecenia i formaty pozostają bez zmian.
 
+* Benchmark czterech profili na identycznej zapisanej scenie: osobna kolejka, czas ścienny Recorder w dodatkowym timing.json i porównanie zweryfikowanych raportów bez modyfikacji PNG.
+
 * Kodowanie MP4 i montaż: zgodność obliczania SHA-256 z Pythonem 3.10, bez zmiany formatu ani zasad integralności.
 
 * Kontrola bindingów klipu i stanu Avatar z panelu Characters, bez modyfikacji źródeł. Testy natywnego transferu pozy i przewijania istniejącego Playable.
