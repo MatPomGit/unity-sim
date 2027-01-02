@@ -431,6 +431,22 @@ namespace MatPom.Studio.Editor
                     fps = 30, width = 3840, height = 2160, warmupFrames = 8 });
         }
 
+        [MenuItem("Tools/Studio/Create Profile Benchmark Queue")]
+        public static void CreateProfileBenchmarkQueue()
+        {
+            EnsureIdle();
+            var scene = Selection.activeObject as SceneAsset;
+            if (!scene) throw new ArgumentException("Select a saved scene asset to benchmark.");
+            if (!AssetDatabase.IsValidFolder(Root))
+                throw new InvalidOperationException("Prepare a Studio workspace first.");
+            var profiles = Require<CinematicProfiles>(Profiles);
+            var path = AssetDatabase.GenerateUniqueAssetPath(Root + "/ProfileBenchmark.asset");
+            CreateQueue(path, profiles, CinematicRenderQueue.ProfileBenchmarkShots(scene));
+            Selection.activeObject = Require<CinematicRenderQueue>(path);
+            EditorGUIUtility.PingObject(Selection.activeObject);
+            Debug.Log("Benchmark renders: " + Path.Combine(QueueRunner.OutputRoot, AssetDatabase.AssetPathToGUID(path)));
+        }
+
         [MenuItem("Tools/Studio/Open Workspace")]
         public static void OpenWorkspace()
         {

@@ -22,5 +22,17 @@ namespace MatPom.Cinematic.Editor
     {
         public CinematicProfiles profiles;
         public RenderShot[] shots = Array.Empty<RenderShot>();
+
+        // One scene and identical capture parameters; only the assigned render profile differs.
+        public static RenderShot[] ProfileBenchmarkShots(SceneAsset scene)
+        {
+            var modes = new[] { CinematicMode.Draft, CinematicMode.LookDev, CinematicMode.Film, CinematicMode.Photo };
+            return Array.ConvertAll(modes, mode => new RenderShot
+            {
+                id = "benchmark-" + mode.ToString().ToLowerInvariant(),
+                scene = scene, mode = mode, frames = 120, fps = 30,
+                width = 1920, height = 1080, warmupFrames = 30
+            });
+        }
     }
 }
