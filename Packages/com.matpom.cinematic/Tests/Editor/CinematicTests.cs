@@ -167,6 +167,65 @@ namespace MatPom.Cinematic.Editor.Tests
         }
 
         [Test]
+        public void SequenceRejectsUnexpectedNamesAndPreservesExistingReceipt()
+        {
+            WriteFrame(0);
+            WriteFrame(2);
+            Assert.Throws<InvalidDataException>(() => FrameSequence.Seal(directory, "test", 2, 4, 4, 30));
+            File.Move(Path.Combine(directory, "frame_0002.png"), Path.Combine(directory, "frame_0001.png"));
+            string stale = Path.Combine(directory, "receipt.json.tmp");
+            File.WriteAllText(stale, "interrupted previous attempt");
+            FrameSequence.Seal(directory, "test", 2, 4, 4, 30);
+            string receipt = Path.Combine(directory, "receipt.json");
+            var original = File.ReadAllBytes(receipt);
+            Assert.Throws<IOException>(() => FrameSequence.Seal(directory, "different", 2, 4, 4, 30));
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(receipt));
+            Assert.AreEqual("interrupted previous attempt", File.ReadAllText(stale));
+            CollectionAssert.AreEqual(new[] { stale }, Directory.GetFiles(directory, "*.tmp"));
+            Assert.IsTrue(FrameSequence.Verify(directory, "test", 2, 4, 4, 30));
+            WriteFrame(2);
+            Assert.IsFalse(FrameSequence.Verify(directory, "test", 2, 4, 4, 30));
+        }
+
+        [Test]
+        public void FailedReceiptPublicationCleansOnlyItsOwnTemporaryFile()
+        {
+            WriteFrame(0);
+            string destination = Path.Combine(directory, "receipt.json");
+            Directory.CreateDirectory(destination);
+            string sentinel = Path.Combine(destination, "keep.txt");
+            File.WriteAllText(sentinel, "existing data");
+            string stale = Path.Combine(directory, "receipt.json.tmp");
+            File.WriteAllText(stale, "existing temp");
+            var error = Assert.Catch<Exception>(() => FrameSequence.Seal(directory, "test", 1, 4, 4, 30));
+            Assert.That(error, Is.InstanceOf<IOException>().Or.InstanceOf<UnauthorizedAccessException>());
+            Assert.AreEqual("existing data", File.ReadAllText(sentinel));
+            Assert.AreEqual("existing temp", File.ReadAllText(stale));
+            CollectionAssert.AreEqual(new[] { stale }, Directory.GetFiles(directory, "*.tmp"));
+            Assert.IsFalse(FrameSequence.Verify(directory, "test", 1, 4, 4, 30));
+        }
+
+        [Test]
+        public void SequenceRejectsSameLengthCorruptionAndMalformedReceiptMetadata()
+        {
+            WriteFrame(0);
+            WriteFrame(1);
+            FrameSequence.Seal(directory, "test", 2, 4, 4, 30);
+            string receipt = Path.Combine(directory, "receipt.json");
+            string original = File.ReadAllText(receipt);
+            File.WriteAllText(receipt, original.Replace("frame_0000.png", "frame_0001.png"));
+            Assert.IsFalse(FrameSequence.Verify(directory, "test", 2, 4, 4, 30));
+            Assert.Throws<InvalidDataException>(() => FrameSequence.ReadVerified(directory));
+            File.WriteAllText(receipt, original);
+            string frame = Path.Combine(directory, "frame_0000.png");
+            byte[] data = File.ReadAllBytes(frame);
+            data[data.Length - 1] ^= 1;
+            File.WriteAllBytes(frame, data);
+            Assert.IsFalse(FrameSequence.Verify(directory, "test", 2, 4, 4, 30));
+            Assert.Throws<InvalidDataException>(() => FrameSequence.ReadVerified(directory));
+        }
+
+        [Test]
         public void ReadVerifiedReturnsOrderedHashesAndRejectsBadReceipt()
         {
             WriteFrame(1);
